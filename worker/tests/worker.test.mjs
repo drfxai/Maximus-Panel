@@ -138,11 +138,63 @@ test("health is public; /api/* requires the Bearer token", async () => {
   assert.equal(wrong.status, 401);
   const ok = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
   assert.equal(ok.status, 200);
-  assert.deepEqual((await ok.json()).users, []);
+  // A fresh Worker seeds the default ready-made config on first list.
+  const seeded = (await ok.json()).users;
+  assert.equal(seeded.length, 1);
+  assert.equal(seeded[0].name, "Maximus");
 
   const preflight = await handleRequest(req("/api/users", { method: "OPTIONS" }), env);
   assert.equal(preflight.status, 204);
   assert.ok(preflight.headers.get("Access-Control-Allow-Origin"));
+});
+
+test("default ready-made config: first list seeds one Maximus user, never again", async () => {
+  const env = makeEnv(makeKv());
+  const first = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
+  assert.equal(first.status, 200);
+  const users = (await first.json()).users;
+  assert.equal(users.length, 1);
+  const d = users[0];
+  assert.equal(d.name, "Maximus");
+  assert.equal(d.protocol, "vless");
+  assert.equal(d.quotaGB, 50);
+  assert.equal(d.status, "active");
+  assert.equal(d.node, "worker");
+  assert.match(d.id, /^[0-9a-f-]{36}$/);
+  const ttl = Date.parse(d.expiry) - Date.now();
+  assert.ok(ttl > 29 * 86400000 && ttl <= 30 * 86400000 + 60000, `expiry should be ~30 days, got ${ttl}ms`);
+  // Second list: same user, no duplicate.
+  const second = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
+  const users2 = (await second.json()).users;
+  assert.equal(users2.length, 1);
+  assert.equal(users2[0].id, d.id);
+  // The ready config is retrievable and a valid VLESS link.
+  const sub = await handleRequest(req("/sub/" + d.id), env);
+  assert.equal(sub.status, 200);
+  assert.ok((await sub.text()).startsWith("vless://" + d.id + "@"));
+  // Deleting it does NOT re-seed: an empty list stays empty.
+  await handleRequest(req("/api/users/" + d.id, { method: "DELETE", headers: authHeaders() }), env);
+  assert.deepEqual((await (await handleRequest(req("/api/users", { headers: authHeaders() }), env)).json()).users, []);
+});
+
+test("no default user is added to an existing setup", async () => {
+  const env = makeEnv(makeKv());
+  await createTestUser(env);
+  const list = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
+  assert.equal((await list.json()).users.length, 1);
+});
+
+test("panel load seeds the default user; panel still loads with no KV", async () => {
+  const env = makeEnv(makeKv());
+  const panel = await handleRequest(req("/"), env);
+  assert.equal(panel.status, 200);
+  assert.match(await panel.text(), /Maximus Panel/);
+  const list = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
+  assert.equal((await list.json()).users.length, 1);
+  // No KV binding: the panel still loads (no crash, no 500).
+  const noKv = { ADMIN_TOKEN: "test-admin-token" };
+  const panelNoKv = await handleRequest(req("/"), noKv);
+  assert.equal(panelNoKv.status, 200);
 });
 
 test("admin token from KV key admin:token when no ADMIN_TOKEN secret", async () => {

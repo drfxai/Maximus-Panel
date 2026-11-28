@@ -99,6 +99,95 @@ test("navigation switches sections; add-user form works and selects the new user
   dom.window.close();
 });
 
+test("local-only users are labelled and copy is disabled; a backend sync clears the label", async () => {
+  const serverUser = { id: "11111111-2222-3333-4444-555555555555", name: "ServerUser", protocol: "vless", quotaGB: 50, usedBytes: 0, expiry: new Date(Date.now() + 30 * 86400000).toISOString(), enabled: true };
+  const fakeFetch = async (url) => {
+    const u = String(url);
+    const json = (obj) => ({ ok: true, status: 200, json: async () => obj });
+    if (u.includes("/api/users")) return json({ users: [serverUser] });
+    if (u.includes("/api/servers")) return json({ servers: [] });
+    return json({}); // /health probe: no service field, so no same-origin adoption
+  };
+  const { dom } = makeDom(null, fakeFetch);
+  const { document } = dom.window;
+  await sleep(50);
+  // Local mode: the demo gladiators exist only on this device.
+  const body = document.getElementById("usersBody");
+  assert.ok(body.textContent.includes("Local only"), "local-only badge must show in local mode");
+  assert.ok(body.querySelector('button[data-act="copy"]').disabled, "copy must be disabled for a local-only user");
+  assert.equal(document.getElementById("subLocalWarn").hidden, false, "sub page must warn about a local-only user");
+  assert.ok(document.getElementById("copyVless").disabled, "sub page copy must be disabled for a local-only user");
+  // Connect to the fake backend and sync.
+  document.getElementById("cfgWorker").value = "https://panel.example.workers.dev";
+  document.getElementById("cfgBackendToken").value = "test-token";
+  document.getElementById("applyCfg").click();
+  await sleep(150);
+  assert.ok(body.textContent.includes("ServerUser"), "server user must appear after sync");
+  assert.ok(!body.textContent.includes("Local only"), "no local-only badge after a backend sync");
+  assert.ok(!body.querySelector('button[data-act="copy"]').disabled, "copy must be enabled for a server user");
+  assert.equal(document.getElementById("subLocalWarn").hidden, true, "sub page warning must clear after sync");
+  assert.ok(!document.getElementById("copyVless").disabled, "sub page copy must be enabled for a server user");
+  dom.window.close();
+});
+
+test("relay test: VLESS user gets a real tunnel check, Trojan user gets none", async () => {
+  const vlessUser = { id: "11111111-2222-3333-4444-555555555555", name: "VlessUser", protocol: "vless", quotaGB: 50, usedBytes: 0, expiry: new Date(Date.now() + 30 * 86400000).toISOString(), enabled: true };
+  const trojanUser = { id: "22222222-3333-4444-5555-666666666666", name: "TrojanUser", protocol: "trojan", quotaGB: 50, usedBytes: 0, expiry: new Date(Date.now() + 30 * 86400000).toISOString(), enabled: true };
+  const fakeFetch = async (url) => {
+    const u = String(url);
+    const json = (obj) => ({ ok: true, status: 200, json: async () => obj });
+    if (u.includes("/api/users")) return json({ users: [vlessUser, trojanUser] });
+    if (u.includes("/api/servers")) return json({ servers: [] });
+    return json({});
+  };
+  const { dom } = makeDom(null, fakeFetch);
+  const { document, window } = dom.window;
+  // Fake WebSocket: answers every relay request with a 204, and records
+  // the exact bytes the panel sent so the VLESS header can be checked.
+  const sent = [];
+  const urls = [];
+  window.WebSocket = class FakeWebSocket {
+    constructor(url) {
+      this.url = url; urls.push(url); this.binaryType = "arraybuffer";
+      setTimeout(() => { if (this.onopen) this.onopen(); }, 0);
+    }
+    send(data) {
+      sent.push(new Uint8Array(data));
+      const resp = new Uint8Array([0x00, 0x00, ...[... "HTTP/1.1 204 No Content\r\n\r\n"].map((c) => c.charCodeAt(0))]);
+      setTimeout(() => { if (this.onmessage) this.onmessage({ data: resp.buffer }); }, 5);
+    }
+    close() {}
+  };
+  await sleep(50);
+  document.getElementById("cfgWorker").value = "https://panel.example.workers.dev";
+  document.getElementById("cfgBackendToken").value = "test-token";
+  document.getElementById("applyCfg").click();
+  await sleep(150);
+  const rows = document.querySelectorAll("#usersBody tr");
+  assert.equal(rows.length, 2);
+  const relayBtns = document.querySelectorAll('#usersBody button[data-act="relay"]');
+  assert.equal(relayBtns.length, 2);
+  assert.equal(relayBtns[0].disabled, false, "VLESS user must have a working relay button");
+  assert.equal(relayBtns[1].disabled, true, "Trojan user must have no relay test (VLESS-only)");
+  relayBtns[0].click();
+  await sleep(400);
+  // 1 warm-up + 3 attempts = 4 WebSocket connections, all answered.
+  assert.equal(sent.length, 4, `expected 4 relay attempts, got ${sent.length}`);
+  assert.equal(urls[0], "wss://panel.example.workers.dev/VlessUser");
+  // The first attempt's bytes: a valid VLESS header for the VLESS user.
+  const first = sent[0];
+  assert.equal(first[0], 0); // version
+  assert.equal(first[18], 1); // command: TCP
+  assert.equal(first[19], 0); assert.equal(first[20], 80); // port 80
+  assert.equal(first[21], 2); assert.equal(first[22], 14); // domain, 14 chars
+  assert.equal(String.fromCharCode(...first.slice(23, 37)), "www.google.com");
+  assert.ok(String.fromCharCode(...first.slice(37)).startsWith("GET http://www.google.com/generate_204"));
+  const res = rows[0].querySelector(".relayRes").textContent;
+  assert.ok(res.includes("3/3"), `expected 3/3 successes, got "${res}"`);
+  assert.equal(relayBtns[0].disabled, false, "button must re-enable after the test");
+  dom.window.close();
+});
+
 test("custom dropdown changes the subscription user and QR is drawn", async () => {
   const { dom, darkRects } = makeDom();
   const { document } = dom.window;

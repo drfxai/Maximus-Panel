@@ -9,6 +9,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const C = require("../../src/lib/core.js");
 
 import {
   sha224Hex,
@@ -473,4 +477,17 @@ test("subscription ?domain=: an IP only changes the address, a domain changes SN
   // No override: the PROXYIP from env is the address.
   const def = await handleRequest(new Request(BASE + "/sub/" + userId), env);
   assert.ok((await def.text()).includes("@104.18.12.34:443"));
+});
+
+test("cross-check: the panel's VLESS relay request parses cleanly on the Worker side", () => {
+  const uuid = "c1083a7e-1754-4e6e-9571-8cb0fd301d84";
+  const req = C.buildRelayRequest(uuid);
+  const parsed = parseVlessHeader(req);
+  assert.equal(parsed.error, undefined);
+  assert.equal(parsed.protocol, "vless");
+  assert.equal(parsed.uuid, uuid);
+  assert.equal(parsed.address, "www.google.com");
+  assert.equal(parsed.port, 80);
+  const http = new TextDecoder().decode(req.slice(parsed.payloadOffset));
+  assert.ok(http.startsWith("GET http://www.google.com/generate_204 HTTP/1.1"));
 });

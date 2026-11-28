@@ -111,6 +111,13 @@
   var backendToken = "";
   try { backendToken = localStorage.getItem(BACKEND_TOKEN_KEY) || ""; } catch (e) {}
   var backend = { connected: false, error: null, syncing: false };
+  // Ids the Worker has confirmed this session. A user NOT in this map
+  // exists only on this device (localStorage) — the server does not
+  // know its UUID, so its config can never connect. This is the trap
+  // that bit user "X": the panel showed a copy button for a user that
+  // was never saved on the backend.
+  var serverUserIds = {};
+  function isLocalOnlyUser(u) { return !serverUserIds[u.id]; }
   function backendBase() { return (state.cfg.worker || "").trim().replace(/\/+$/, ""); }
   function backendApiBase() {
     var prefix = (state.cfg.adminPath || "").trim().replace(/^\/+|\/+$/g, "");
@@ -158,6 +165,8 @@
     try {
       var data = await backendApi("/api/users", { headers: backendHeaders() });
       state.users = (data.users || []).map(backendUserToLocal);
+      serverUserIds = {};
+      (data.users || []).forEach(function (u) { serverUserIds[u.id] = true; });
       if (state.subUser >= state.users.length) state.subUser = Math.max(0, state.users.length - 1);
       backend.connected = true; backend.error = null;
       await syncServersWithBackend();
@@ -365,6 +374,64 @@
         .catch(function (err) { toast(t("toast.backendError", { error: err.message })); renderAll(); });
     } else { renderAll(); toast(t("toast.nodeChanged", { name: u.name })); }
   }
+  /* ---------------- relay test: a real connection check per user ----------------
+     Opens a WebSocket to the tunnel as the user and pushes a generate_204
+     request through it: 1 warm-up + 3 attempts. Reports how many answered
+     and the best round-trip. VLESS only for now: Trojan would need
+     SHA-224, which WebCrypto does not offer. */
+  function relayEndpoint(u) {
+    // The tunnel address: a real custom domain wins; a ProxyIP (an IP)
+    // cannot be used by a browser WebSocket (no custom SNI), so the
+    // Worker host is used instead; the placeholder means "Worker host".
+    var host = "";
+    if (state.cfg.domain && state.cfg.domain !== "maximus.drfx.online" && !C.isValidIp(state.cfg.domain)) host = state.cfg.domain;
+    else if (backendBase()) host = backendBase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+    else if (state.cfg.domain && state.cfg.domain !== "maximus.drfx.online") host = state.cfg.domain;
+    if (!host) return null;
+    return { wsUrl: "wss://" + host + "/" + encodeURIComponent(u.name) };
+  }
+  function relayAttempt(u, wsUrl, timeoutMs) {
+    return new Promise(function (resolve) {
+      var ws;
+      try { ws = new WebSocket(wsUrl); } catch (e) { resolve({ ok: false, error: "ws" }); return; }
+      ws.binaryType = "arraybuffer";
+      var started = performance.now();
+      var buf = new Uint8Array(0);
+      var done = false;
+      var timer = setTimeout(function () { finish({ ok: false, error: "timeout" }); }, timeoutMs);
+      function finish(r) { if (done) return; done = true; clearTimeout(timer); try { ws.close(); } catch (e) {} resolve(r); }
+      ws.onopen = function () {
+        var req = C.buildRelayRequest(u.id);
+        if (!req) { finish({ ok: false, error: "bad-uuid" }); return; }
+        try { ws.send(req); } catch (e) { finish({ ok: false, error: "ws" }); }
+      };
+      ws.onmessage = function (ev) {
+        var chunk = new Uint8Array(ev.data);
+        var next = new Uint8Array(buf.length + chunk.length);
+        next.set(buf, 0); next.set(chunk, buf.length); buf = next;
+        var parsed = C.parseRelayResponse(buf);
+        if (!parsed) return;
+        if (parsed.error) { finish({ ok: false, error: "bad-response" }); return; }
+        finish({ ok: true, status: parsed.status, ms: Math.round(performance.now() - started) });
+      };
+      ws.onerror = function () { finish({ ok: false, error: "ws" }); };
+      ws.onclose = function () { finish({ ok: false, error: "closed" }); };
+    });
+  }
+  async function runRelayTest(u, btn, resEl) {
+    btn.disabled = true;
+    resEl.textContent = t("users.relayTesting");
+    var ep = relayEndpoint(u);
+    if (!ep) { resEl.textContent = t("users.relayNoTarget"); btn.disabled = false; return; }
+    await relayAttempt(u, ep.wsUrl, 8000); // warm-up: shakes out the first-connection cost
+    var okCount = 0, best = null;
+    for (var i = 0; i < 3; i++) {
+      var r = await relayAttempt(u, ep.wsUrl, 8000);
+      if (r.ok) { okCount++; if (best === null || r.ms < best) best = r.ms; }
+    }
+    resEl.textContent = okCount > 0 ? t("users.relayOk", { ok: okCount, ms: best }) : t("users.relayFail");
+    btn.disabled = false;
+  }
   function renderUsers() {
     var q = ($("userSearch").value || "").trim();
     var tb = $("usersBody"); tb.innerHTML = "";
@@ -373,19 +440,25 @@
       if (q && u.name.indexOf(q) === -1) return;
       shown++;
       var pct = u.quota ? Math.min(100, Math.round(u.used / u.quota * 100)) : 0;
+      var localOnly = isLocalOnlyUser(u);
+      // Relay test is VLESS only: Trojan would need SHA-224, which
+      // WebCrypto does not offer — so no test button for Trojan users.
+      var relayDisabled = localOnly || u.proto === "trojan";
+      var relayTitle = localOnly ? t("users.localOnlyHint") : (u.proto === "trojan" ? t("users.relayVlessOnly") : t("users.relayTitle"));
       var tr = document.createElement("tr");
       tr.innerHTML =
-        '<td class="cell-main"><b>' + esc(u.name) + '</b><br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0, 13) + '…</span></td>' +
+        '<td class="cell-main"><b>' + esc(u.name) + '</b>' + (localOnly ? '<br><span class="pill warn" title="' + esc(t("users.localOnlyHint")) + '">' + t("users.localOnly") + '</span>' : '') + '<br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0, 13) + '…</span></td>' +
         '<td data-label="' + t("users.th.proto") + '"><span class="pill ' + (u.proto === "vless" ? "ok" : "warn") + '">' + u.proto.toUpperCase() + "</span></td>" +
         '<td data-label="' + t("users.th.usage") + '"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + t("users.usage", { used: fmt(u.used), quota: fmt(u.quota) }) + "</span></div></td>" +
         '<td data-label="' + t("users.th.days") + '">' + (u.days > 0 ? t("users.daysLeft", { n: fmt(u.days) }) : '<span class="pill off">' + t("users.expired") + "</span>") + "</td>" +
         '<td data-label="' + t("users.th.status") + '"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="' + esc(t("users.toggleAria", { name: u.name })) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
         '<td data-label="' + t("users.th.node") + '"><select class="nodeSel" data-i="' + i + '" aria-label="' + esc(t("users.nodeAria", { name: u.name })) + '">' + nodeOptions(u) + "</select></td>" +
         '<td data-label="' + t("users.th.ops") + '"><div class="acts">' +
-        '<button class="iconbtn" title="' + esc(t("users.copyTitle")) + '" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
-        '<button class="iconbtn" title="' + esc(t("users.subTitle")) + '" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(localOnly ? t("users.localOnlyHint") : t("users.copyTitle")) + '" data-act="copy" data-i="' + i + '"' + (localOnly ? ' disabled' : '') + '><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(localOnly ? t("users.localOnlyHint") : t("users.subTitle")) + '" data-act="sub" data-i="' + i + '"' + (localOnly ? ' disabled' : '') + '><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(relayTitle) + '" data-act="relay" data-i="' + i + '"' + (relayDisabled ? ' disabled' : '') + '><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></button>' +
         '<button class="iconbtn" title="' + esc(t("users.delTitle")) + '" data-act="del" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg></button>' +
-        "</div></td>";
+        "</div>" + '<span class="hint mono relayRes" style="font-size:11.5px"></span></td>';
       tb.appendChild(tr);
     });
     $("usersEmpty").hidden = shown > 0;
@@ -408,6 +481,7 @@
         }
         if (act === "copy") { copyText(currentUserLinks(u).vless, t("toast.configCopied", { name: u.name })); }
         if (act === "sub") { state.subUser = i; renderSub(); showPage("sub"); }
+        if (act === "relay") { runRelayTest(u, b, b.closest("tr").querySelector(".relayRes")); }
         if (act === "del") {
           if (backend.connected) {
             backendApi("/api/users/" + encodeURIComponent(u.id), { method: "DELETE", headers: backendHeaders() })
@@ -524,13 +598,22 @@
     var u = state.users[state.subUser];
     var box = $("subUrl");
     var cv = $("qrCanvas");
+    var localWarn = $("subLocalWarn");
     if (!u) {
       // FIX (was: the previous user's QR stayed on screen with no user).
       box.textContent = "—"; $("vlessLink").textContent = "—"; $("trojanLink").textContent = "—";
       cv.style.display = "none";
       var fb = $("qrFallback"); fb.hidden = false; fb.textContent = t("sub.noUser");
+      if (localWarn) localWarn.hidden = true;
       return;
     }
+    if (localWarn) {
+      localWarn.hidden = !isLocalOnlyUser(u);
+      if (isLocalOnlyUser(u)) localWarn.textContent = t("users.localOnlyWarn");
+    }
+    $("copySub").disabled = isLocalOnlyUser(u);
+    $("copyVless").disabled = isLocalOnlyUser(u);
+    $("copyTrojan").disabled = isLocalOnlyUser(u);
     $("subUserSel").value = String(state.subUser);
     syncDD($("subUserSel"));
     var links = currentUserLinks(u);

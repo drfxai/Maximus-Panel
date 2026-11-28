@@ -141,3 +141,33 @@ test("computeStats with no users does not divide by zero", () => {
   assert.deepEqual(C.computeStats([]), { total: 0, active: 0, used: 0, avgDays: 0 });
   assert.equal(C.computeStats([user]).total, 1);
 });
+
+test("relay test: VLESS header bytes match the wire format", () => {
+  const bytes = (s) => Uint8Array.from([...s].map((c) => c.charCodeAt(0)));
+  const id = C.uuidToBytes("00112233-4455-6677-8899-aabbccddeeff");
+  assert.deepEqual([...id], [0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]);
+  assert.equal(C.uuidToBytes("not-a-uuid"), null);
+  assert.equal(C.uuidToBytes(""), null);
+  const h = C.buildVlessHeader("00112233-4455-6677-8899-aabbccddeeff", "www.google.com", 80);
+  // [version 0][uuid 16][addon 0][cmd 1][port 80][type 2][len 14][host]
+  assert.equal(h.length, 37);
+  assert.equal(h[0], 0);
+  assert.equal(h[17], 0);
+  assert.equal(h[18], 1);
+  assert.equal(h[19], 0); assert.equal(h[20], 80);
+  assert.equal(h[21], 2); assert.equal(h[22], 14);
+  assert.equal(String.fromCharCode(...h.slice(23)), "www.google.com");
+  assert.equal(C.buildVlessHeader("bad", "www.google.com", 80), null);
+  assert.equal(C.buildVlessHeader("00112233-4455-6677-8899-aabbccddeeff", "www.google.com", 0), null);
+  // Full relay request: header + HTTP GET generate_204.
+  const req = C.buildRelayRequest("00112233-4455-6677-8899-aabbccddeeff");
+  assert.ok(req.length > 37);
+  assert.ok(String.fromCharCode(...req.slice(37)).startsWith("GET http://www.google.com/generate_204 HTTP/1.1\r\nHost: www.google.com\r\n"));
+  assert.equal(C.buildRelayRequest("bad"), null);
+  // Response parsing: too short -> null, bad payload -> error, 204 -> status.
+  assert.equal(C.parseRelayResponse(new Uint8Array([0x00])), null);
+  assert.equal(C.parseRelayResponse(new Uint8Array([0x00, 0x00, 0x48, 0x54])), null);
+  assert.deepEqual(C.parseRelayResponse(new Uint8Array([0x00, 0x00, ...bytes("HTTP/1.1 204 No Content\r\n\r\n")])), { status: 204 });
+  assert.deepEqual(C.parseRelayResponse(new Uint8Array([0x00, 0x03, 0x61, 0x62, 0x63, ...bytes("HTTP/1.1 200 OK\r\n")])), { status: 200 });
+  assert.ok(C.parseRelayResponse(new Uint8Array([0x00, 0x00, ...bytes("GOT /")] )).error);
+});

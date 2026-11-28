@@ -83,7 +83,10 @@ test("API routes win over assets: /api/users with token answers JSON", async () 
   const env = makeEnv(makeKv(), { ASSETS: makeAssets() });
   const res = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { users: [] });
+  // Fresh KV seeds the default ready-made config (v1.6.5).
+  const body = await res.json();
+  assert.equal(body.users.length, 1);
+  assert.equal(body.users[0].name, "Maximus");
   assert.deepEqual(env.ASSETS.calls, []);
 });
 

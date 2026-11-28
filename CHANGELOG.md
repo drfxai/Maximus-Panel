@@ -1,5 +1,74 @@
 # Changelog
 
+## 1.6.7 — 2026-11-28 — Relay Test: a real connection check per user (NightLine gap #1)
+
+- **"No ping" becomes a measured answer (user report):** every user row
+  now has a test button (activity icon). It opens a real WebSocket to
+  the tunnel as that user and pushes a genuine `generate_204` request
+  through it — 1 warm-up + 3 attempts — then reports how many answered
+  and the best round-trip (e.g. `3/3 · 180 ms`). The panel carries a
+  minimal VLESS client for this (`src/lib/core.js`: `uuidToBytes`,
+  `buildVlessHeader`, `buildRelayRequest`, `parseRelayResponse`); the
+  probe target is `www.google.com/generate_204` over plain HTTP on
+  port 80, one of the destinations Cloudflare's egress actually
+  reaches. The test uses the Worker host (a custom domain wins; a
+  ProxyIP cannot be used by a browser WebSocket, which has no custom
+  SNI, so the Worker host is used instead). VLESS only for now: Trojan
+  would need SHA-224, which WebCrypto does not offer — Trojan rows
+  show the reason as the button's tooltip. Local-only users have no
+  test button (nothing to test against — see 1.6.6).
+- i18n: 6 new keys (`users.relayTitle`, `users.relayTesting`,
+  `users.relayOk`, `users.relayFail`, `users.relayNoTarget`,
+  `users.relayVlessOnly`) in all 4 languages (352 keys each).
+- Tests: 3 new tests — core byte-vector tests for the VLESS header and
+  response parsing; a Worker cross-check (the panel-built header parses
+  cleanly with the Worker's own `parseVlessHeader`); a jsdom test with
+  a mocked WebSocket proving the full flow (4 connections, valid header
+  bytes, `3/3` shown) and that Trojan rows get no test button. Full
+  suite: 117/117 pass. Live-verified 2026-11-28: the panel's own client
+  code ran against the live Worker (maximus-panel) and got HTTP 204 in
+  413 ms; the test user was created and deleted afterwards, KV left
+  clean.
+
+## 1.6.6 — 2026-11-28 — Local-only users can no longer fool anyone (NightLine gap #2)
+
+- **The "X" trap, closed (user report):** user X was created while the
+  panel was not connected to the backend, so it existed only in the
+  browser's localStorage and the Worker rejected its UUID — no ping,
+  no connection — yet the panel showed it exactly like a real user
+  with a working copy button. Now the panel tracks which user ids the
+  Worker has confirmed this session (`serverUserIds`, rebuilt on every
+  backend sync): a user the server has never confirmed gets an amber
+  "Local only — won't connect" badge in the roster, its copy and
+  subscription buttons are disabled (with the reason as the tooltip),
+  and the subscription page shows the same warning and disables its
+  copy buttons. A user confirmed by a backend sync shows no badge and
+  works as before. Toggle, delete and route selection stay available
+  for local users — only the dead config links are taken away.
+- i18n: 3 new keys (`users.localOnly`, `users.localOnlyHint`,
+  `users.localOnlyWarn`) in all 4 languages (346 keys each).
+- Tests: 1 new jsdom test (local badge + disabled copy, then a stubbed
+  backend sync clears the label and re-enables copy). Full suite:
+  114/114 pass.
+
+## 1.6.5 — 2026-11-28 — Ready-made default config (beginner flow)
+
+- **Default user (user request):** a beginner deploys the Worker,
+  opens the panel and copies a working config — no user to create
+  first. `ensureDefaultUser()` seeds ONE user the first time the
+  Worker runs with an empty users list: VLESS, 50 GB, 30 days, name
+  "Maximus". It runs on panel load and on GET /api/users (both paths
+  a fresh deploy hits) and never on the tunnel path. Idempotent and
+  once-only per KV namespace: a flag key (`meta:default-user`)
+  records that seeding happened, so deleting the default user does
+  NOT bring it back, and an existing setup (users already present)
+  never gains a surprise user. Seeding can never break its request
+  (every failure is swallowed; with no KV binding the panel still
+  loads 200).
+- Tests: 3 new tests (seed once, no seed for existing setups, panel
+  load seeds + no-KV still loads); the auth test now expects the
+  seeded default user on a fresh list.
+
 ## 1.6.4 — 2026-11-28 — Embedded panel now ships the real photos
 
 - **Panel quality fix (user report):** the embedded panel served a

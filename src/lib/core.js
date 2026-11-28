@@ -73,6 +73,71 @@
   function userLink(cfg, u) {
     return u.proto === "trojan" ? trojanLink(cfg, u) : vlessLink(cfg, u);
   }
+
+  /* ---------- relay test: a minimal VLESS client ----------
+     The panel opens a WebSocket to the tunnel as the user and pushes
+     a real HTTP request through it — the same thing a client does,
+     so "no ping" becomes a measured answer instead of a guess. Wire
+     format (must match worker/worker.js parseVlessHeader):
+       [version 0][uuid 16][addonLen 0][command 1 = TCP][port 2 BE]
+       [addressType 2 = domain][len 1][host bytes][payload...]
+     The Worker answers [version 0][addonLen 0] + the relayed stream.
+     Probe target: Google's generate_204 over plain HTTP on port 80 —
+     it answers 204 with no body, and google.com:80 is one of the
+     destinations Cloudflare's egress actually reaches (example.com
+     and Cloudflare's own IPs are refused by the egress proxy). */
+  var RELAY_HOST = "www.google.com";
+  var RELAY_PORT = 80;
+  var RELAY_PATH = "/generate_204";
+  function uuidToBytes(uuidStr) {
+    var hex = String(uuidStr || "").replace(/-/g, "");
+    if (!/^[0-9a-f]{32}$/i.test(hex)) return null;
+    var out = new Uint8Array(16);
+    for (var i = 0; i < 16; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    return out;
+  }
+  function buildVlessHeader(uuidStr, host, port) {
+    var id = uuidToBytes(uuidStr);
+    if (!id) return null;
+    if (!host || host.length > 255 || port < 1 || port > 65535) return null;
+    var hostBytes = [];
+    for (var i = 0; i < host.length; i++) hostBytes.push(host.charCodeAt(i) & 0xff);
+    if (!hostBytes.length) return null;
+    var out = new Uint8Array(1 + 16 + 1 + 1 + 2 + 1 + 1 + hostBytes.length);
+    var o = 0;
+    out[o++] = 0; // version
+    out.set(id, o); o += 16;
+    out[o++] = 0; // addon length
+    out[o++] = 1; // command: TCP
+    out[o++] = (port >> 8) & 0xff; out[o++] = port & 0xff;
+    out[o++] = 2; // address type: domain
+    out[o++] = hostBytes.length;
+    out.set(hostBytes, o);
+    return out;
+  }
+  function buildRelayRequest(uuidStr) {
+    var header = buildVlessHeader(uuidStr, RELAY_HOST, RELAY_PORT);
+    if (!header) return null;
+    var http = "GET http://" + RELAY_HOST + RELAY_PATH + " HTTP/1.1\r\nHost: " + RELAY_HOST + "\r\nConnection: close\r\n\r\n";
+    var out = new Uint8Array(header.length + http.length);
+    out.set(header, 0);
+    for (var i = 0; i < http.length; i++) out[header.length + i] = http.charCodeAt(i) & 0xff;
+    return out;
+  }
+  // Parses the first bytes of a relay response. Returns null while the
+  // data is too short to judge, { error } on a bad header, or
+  // { status } once the HTTP status line is visible.
+  function parseRelayResponse(buf) {
+    if (buf.length < 2) return null;
+    var off = 2 + buf[1]; // version + addon length
+    if (buf.length < off + 5) return null; // need at least "HTTP/"
+    var head = "";
+    for (var i = off; i < Math.min(buf.length, off + 15); i++) head += String.fromCharCode(buf[i]);
+    if (head.indexOf("HTTP/") !== 0) return { error: "not an HTTP response" };
+    var m = head.match(/^HTTP\/\d+(?:\.\d+)?\s+(\d{3})/);
+    if (!m) return null;
+    return { status: Number(m[1]) };
+  }
   function sanitizeFilename(name) {
     var out = String(name || "maximus")
       .replace(/[^a-zA-Z0-9._-]+/g, "-")
@@ -458,6 +523,9 @@
     clampInt: clampInt, faNum: faNum, esc: esc,
     normalizeDomain: normalizeDomain, isValidDomain: isValidDomain, isValidIp: isValidIp,
     baseUrl: baseUrl, subUrl: subUrl, vlessLink: vlessLink, trojanLink: trojanLink, userLink: userLink,
+    uuidToBytes: uuidToBytes, buildVlessHeader: buildVlessHeader, buildRelayRequest: buildRelayRequest,
+    parseRelayResponse: parseRelayResponse,
+    relayHost: RELAY_HOST, relayPort: RELAY_PORT, relayPath: RELAY_PATH,
     sanitizeFilename: sanitizeFilename, sanitizeUser: sanitizeUser, computeStats: computeStats,
     ipToInt: ipToInt, intToIp: intToIp, parseCidr: parseCidr, sampleCidr: sampleCidr,
     buildRoute: buildRoute, buildWarpConfig: buildWarpConfig, buildAdvice: buildAdvice,

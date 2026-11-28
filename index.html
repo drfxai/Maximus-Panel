@@ -630,6 +630,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
                 <p data-i18n="sub.qrCaption">Subscription scroll QR — scan it with your client</p>
               </div>
               <div class="grow">
+                <p class="hint" id="subLocalWarn" style="color:var(--amber)" hidden></p>
                 <label data-i18n="sub.urlLabel">Subscription link (Subscription URL)</label>
                 <div class="linkbox" id="subUrl"></div>
                 <div class="row" style="margin-top:10px; align-items:center">
@@ -1201,6 +1202,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "users.copyTitle": "Copy config link",
       "users.subTitle": "View subscription",
       "users.delTitle": "Remove from the legion",
+      "users.localOnly": "Local only — won't connect",
+      "users.localOnlyHint": "This user exists only on this device. Connect the panel to the Worker (section V) so the user is saved on the server — then the config will work.",
+      "users.localOnlyWarn": "This user exists only on this device — the server does not know it, so this config will not connect. Connect the panel to the Worker (section V) first.",
+      "users.relayTitle": "Test connection",
+      "users.relayTesting": "Testing…",
+      "users.relayOk": "{ok}/3 · {ms} ms",
+      "users.relayFail": "No connection",
+      "users.relayNoTarget": "No tunnel to test — connect the panel first",
+      "users.relayVlessOnly": "Relay test is VLESS-only for now",
       "warp.title": "WARP Forge — the tunnel workshop",
       "warp.intro": "In the forge, a one-person armour (a single-peer config) is struck for each soldier: classic WireGuard, MASQUE or AmneziaWG.",
       "warp.newTitle": "Strike a fresh config",
@@ -1546,6 +1556,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "users.copyTitle": "کپی لینک کانفیگ",
       "users.subTitle": "مشاهده اشتراک",
       "users.delTitle": "حذف از لژیون",
+      "users.localOnly": "فقط محلی — وصل نمی‌شود",
+      "users.localOnlyHint": "این کاربر فقط روی همین دستگاه وجود دارد. اول پنل را در بخش ۵ به ورکر وصل کن تا کاربر روی سرور ذخیره شود — بعد کانفیگ کار می‌کند.",
+      "users.localOnlyWarn": "این کاربر فقط روی همین دستگاه وجود دارد و سرور آن را نمی‌شناسد، پس این کانفیگ وصل نمی‌شود. اول پنل را در بخش ۵ به ورکر وصل کن.",
+      "users.relayTitle": "تست اتصال",
+      "users.relayTesting": "در حال تست…",
+      "users.relayOk": "{ok}/۳ · {ms} میلی‌ثانیه",
+      "users.relayFail": "وصل نشد",
+      "users.relayNoTarget": "تونلی برای تست نیست — اول پنل را وصل کن",
+      "users.relayVlessOnly": "تست اتصال فعلاً فقط برای VLESS است",
       "warp.title": "آهنگری WARP — کارگاه تونل",
       "warp.intro": "در آهنگری، برای هر سرباز یک زره‌ی تک‌نفره (کانفیگ تک-Peer) ضرب می‌شود: WireGuard کلاسیک، MASQUE یا AmneziaWG.",
       "warp.newTitle": "ضرب کانفیگ تازه",
@@ -1891,6 +1910,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "users.copyTitle": "Копировать ссылку конфига",
       "users.subTitle": "Показать подписку",
       "users.delTitle": "Удалить из легиона",
+      "users.localOnly": "Только локально — не подключится",
+      "users.localOnlyHint": "Этот пользователь существует только на этом устройстве. Подключите панель к Worker (раздел V), чтобы пользователь сохранился на сервере — тогда конфиг заработает.",
+      "users.localOnlyWarn": "Этот пользователь существует только на этом устройстве — сервер его не знает, поэтому конфиг не подключится. Сначала подключите панель к Worker (раздел V).",
+      "users.relayTitle": "Проверить соединение",
+      "users.relayTesting": "Проверка…",
+      "users.relayOk": "{ok}/3 · {ms} мс",
+      "users.relayFail": "Нет соединения",
+      "users.relayNoTarget": "Нет туннеля для проверки — сначала подключите панель",
+      "users.relayVlessOnly": "Проверка пока только для VLESS",
       "warp.title": "Кузница WARP — мастерская туннелей",
       "warp.intro": "В кузнице для каждого воина куётся личная броня (конфиг с одним пиром): классический WireGuard, MASQUE или AmneziaWG.",
       "warp.newTitle": "Выковать свежий конфиг",
@@ -2236,6 +2264,15 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "users.copyTitle": "复制配置链接",
       "users.subTitle": "查看订阅",
       "users.delTitle": "从军团中移除",
+      "users.localOnly": "仅本地——无法连接",
+      "users.localOnlyHint": "此用户仅存在于本设备上。请先在第 V 节将面板连接到 Worker，让用户保存在服务器上，配置才能使用。",
+      "users.localOnlyWarn": "此用户仅存在于本设备上，服务器并不认识它，因此此配置无法连接。请先在第 V 节将面板连接到 Worker。",
+      "users.relayTitle": "测试连接",
+      "users.relayTesting": "测试中…",
+      "users.relayOk": "{ok}/3 · {ms} 毫秒",
+      "users.relayFail": "无法连接",
+      "users.relayNoTarget": "没有可测试的隧道——请先连接面板",
+      "users.relayVlessOnly": "连接测试目前仅支持 VLESS",
       "warp.title": "WARP 锻造间——隧道工坊",
       "warp.intro": "在锻造间中，为每位士兵打造一套单人铠甲（单 Peer 配置）：经典 WireGuard、MASQUE 或 AmneziaWG。",
       "warp.newTitle": "打造新配置",
@@ -2631,6 +2668,71 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function userLink(cfg, u) {
     return u.proto === "trojan" ? trojanLink(cfg, u) : vlessLink(cfg, u);
   }
+
+  /* ---------- relay test: a minimal VLESS client ----------
+     The panel opens a WebSocket to the tunnel as the user and pushes
+     a real HTTP request through it — the same thing a client does,
+     so "no ping" becomes a measured answer instead of a guess. Wire
+     format (must match worker/worker.js parseVlessHeader):
+       [version 0][uuid 16][addonLen 0][command 1 = TCP][port 2 BE]
+       [addressType 2 = domain][len 1][host bytes][payload...]
+     The Worker answers [version 0][addonLen 0] + the relayed stream.
+     Probe target: Google's generate_204 over plain HTTP on port 80 —
+     it answers 204 with no body, and google.com:80 is one of the
+     destinations Cloudflare's egress actually reaches (example.com
+     and Cloudflare's own IPs are refused by the egress proxy). */
+  var RELAY_HOST = "www.google.com";
+  var RELAY_PORT = 80;
+  var RELAY_PATH = "/generate_204";
+  function uuidToBytes(uuidStr) {
+    var hex = String(uuidStr || "").replace(/-/g, "");
+    if (!/^[0-9a-f]{32}$/i.test(hex)) return null;
+    var out = new Uint8Array(16);
+    for (var i = 0; i < 16; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    return out;
+  }
+  function buildVlessHeader(uuidStr, host, port) {
+    var id = uuidToBytes(uuidStr);
+    if (!id) return null;
+    if (!host || host.length > 255 || port < 1 || port > 65535) return null;
+    var hostBytes = [];
+    for (var i = 0; i < host.length; i++) hostBytes.push(host.charCodeAt(i) & 0xff);
+    if (!hostBytes.length) return null;
+    var out = new Uint8Array(1 + 16 + 1 + 1 + 2 + 1 + 1 + hostBytes.length);
+    var o = 0;
+    out[o++] = 0; // version
+    out.set(id, o); o += 16;
+    out[o++] = 0; // addon length
+    out[o++] = 1; // command: TCP
+    out[o++] = (port >> 8) & 0xff; out[o++] = port & 0xff;
+    out[o++] = 2; // address type: domain
+    out[o++] = hostBytes.length;
+    out.set(hostBytes, o);
+    return out;
+  }
+  function buildRelayRequest(uuidStr) {
+    var header = buildVlessHeader(uuidStr, RELAY_HOST, RELAY_PORT);
+    if (!header) return null;
+    var http = "GET http://" + RELAY_HOST + RELAY_PATH + " HTTP/1.1\r\nHost: " + RELAY_HOST + "\r\nConnection: close\r\n\r\n";
+    var out = new Uint8Array(header.length + http.length);
+    out.set(header, 0);
+    for (var i = 0; i < http.length; i++) out[header.length + i] = http.charCodeAt(i) & 0xff;
+    return out;
+  }
+  // Parses the first bytes of a relay response. Returns null while the
+  // data is too short to judge, { error } on a bad header, or
+  // { status } once the HTTP status line is visible.
+  function parseRelayResponse(buf) {
+    if (buf.length < 2) return null;
+    var off = 2 + buf[1]; // version + addon length
+    if (buf.length < off + 5) return null; // need at least "HTTP/"
+    var head = "";
+    for (var i = off; i < Math.min(buf.length, off + 15); i++) head += String.fromCharCode(buf[i]);
+    if (head.indexOf("HTTP/") !== 0) return { error: "not an HTTP response" };
+    var m = head.match(/^HTTP\/\d+(?:\.\d+)?\s+(\d{3})/);
+    if (!m) return null;
+    return { status: Number(m[1]) };
+  }
   function sanitizeFilename(name) {
     var out = String(name || "maximus")
       .replace(/[^a-zA-Z0-9._-]+/g, "-")
@@ -3016,6 +3118,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     clampInt: clampInt, faNum: faNum, esc: esc,
     normalizeDomain: normalizeDomain, isValidDomain: isValidDomain, isValidIp: isValidIp,
     baseUrl: baseUrl, subUrl: subUrl, vlessLink: vlessLink, trojanLink: trojanLink, userLink: userLink,
+    uuidToBytes: uuidToBytes, buildVlessHeader: buildVlessHeader, buildRelayRequest: buildRelayRequest,
+    parseRelayResponse: parseRelayResponse,
+    relayHost: RELAY_HOST, relayPort: RELAY_PORT, relayPath: RELAY_PATH,
     sanitizeFilename: sanitizeFilename, sanitizeUser: sanitizeUser, computeStats: computeStats,
     ipToInt: ipToInt, intToIp: intToIp, parseCidr: parseCidr, sampleCidr: sampleCidr,
     buildRoute: buildRoute, buildWarpConfig: buildWarpConfig, buildAdvice: buildAdvice,
@@ -3142,6 +3247,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var backendToken = "";
   try { backendToken = localStorage.getItem(BACKEND_TOKEN_KEY) || ""; } catch (e) {}
   var backend = { connected: false, error: null, syncing: false };
+  // Ids the Worker has confirmed this session. A user NOT in this map
+  // exists only on this device (localStorage) — the server does not
+  // know its UUID, so its config can never connect. This is the trap
+  // that bit user "X": the panel showed a copy button for a user that
+  // was never saved on the backend.
+  var serverUserIds = {};
+  function isLocalOnlyUser(u) { return !serverUserIds[u.id]; }
   function backendBase() { return (state.cfg.worker || "").trim().replace(/\/+$/, ""); }
   function backendApiBase() {
     var prefix = (state.cfg.adminPath || "").trim().replace(/^\/+|\/+$/g, "");
@@ -3189,6 +3301,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     try {
       var data = await backendApi("/api/users", { headers: backendHeaders() });
       state.users = (data.users || []).map(backendUserToLocal);
+      serverUserIds = {};
+      (data.users || []).forEach(function (u) { serverUserIds[u.id] = true; });
       if (state.subUser >= state.users.length) state.subUser = Math.max(0, state.users.length - 1);
       backend.connected = true; backend.error = null;
       await syncServersWithBackend();
@@ -3396,6 +3510,64 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         .catch(function (err) { toast(t("toast.backendError", { error: err.message })); renderAll(); });
     } else { renderAll(); toast(t("toast.nodeChanged", { name: u.name })); }
   }
+  /* ---------------- relay test: a real connection check per user ----------------
+     Opens a WebSocket to the tunnel as the user and pushes a generate_204
+     request through it: 1 warm-up + 3 attempts. Reports how many answered
+     and the best round-trip. VLESS only for now: Trojan would need
+     SHA-224, which WebCrypto does not offer. */
+  function relayEndpoint(u) {
+    // The tunnel address: a real custom domain wins; a ProxyIP (an IP)
+    // cannot be used by a browser WebSocket (no custom SNI), so the
+    // Worker host is used instead; the placeholder means "Worker host".
+    var host = "";
+    if (state.cfg.domain && state.cfg.domain !== "maximus.drfx.online" && !C.isValidIp(state.cfg.domain)) host = state.cfg.domain;
+    else if (backendBase()) host = backendBase().replace(/^https?:\/\//, "").split("/")[0].split(":")[0];
+    else if (state.cfg.domain && state.cfg.domain !== "maximus.drfx.online") host = state.cfg.domain;
+    if (!host) return null;
+    return { wsUrl: "wss://" + host + "/" + encodeURIComponent(u.name) };
+  }
+  function relayAttempt(u, wsUrl, timeoutMs) {
+    return new Promise(function (resolve) {
+      var ws;
+      try { ws = new WebSocket(wsUrl); } catch (e) { resolve({ ok: false, error: "ws" }); return; }
+      ws.binaryType = "arraybuffer";
+      var started = performance.now();
+      var buf = new Uint8Array(0);
+      var done = false;
+      var timer = setTimeout(function () { finish({ ok: false, error: "timeout" }); }, timeoutMs);
+      function finish(r) { if (done) return; done = true; clearTimeout(timer); try { ws.close(); } catch (e) {} resolve(r); }
+      ws.onopen = function () {
+        var req = C.buildRelayRequest(u.id);
+        if (!req) { finish({ ok: false, error: "bad-uuid" }); return; }
+        try { ws.send(req); } catch (e) { finish({ ok: false, error: "ws" }); }
+      };
+      ws.onmessage = function (ev) {
+        var chunk = new Uint8Array(ev.data);
+        var next = new Uint8Array(buf.length + chunk.length);
+        next.set(buf, 0); next.set(chunk, buf.length); buf = next;
+        var parsed = C.parseRelayResponse(buf);
+        if (!parsed) return;
+        if (parsed.error) { finish({ ok: false, error: "bad-response" }); return; }
+        finish({ ok: true, status: parsed.status, ms: Math.round(performance.now() - started) });
+      };
+      ws.onerror = function () { finish({ ok: false, error: "ws" }); };
+      ws.onclose = function () { finish({ ok: false, error: "closed" }); };
+    });
+  }
+  async function runRelayTest(u, btn, resEl) {
+    btn.disabled = true;
+    resEl.textContent = t("users.relayTesting");
+    var ep = relayEndpoint(u);
+    if (!ep) { resEl.textContent = t("users.relayNoTarget"); btn.disabled = false; return; }
+    await relayAttempt(u, ep.wsUrl, 8000); // warm-up: shakes out the first-connection cost
+    var okCount = 0, best = null;
+    for (var i = 0; i < 3; i++) {
+      var r = await relayAttempt(u, ep.wsUrl, 8000);
+      if (r.ok) { okCount++; if (best === null || r.ms < best) best = r.ms; }
+    }
+    resEl.textContent = okCount > 0 ? t("users.relayOk", { ok: okCount, ms: best }) : t("users.relayFail");
+    btn.disabled = false;
+  }
   function renderUsers() {
     var q = ($("userSearch").value || "").trim();
     var tb = $("usersBody"); tb.innerHTML = "";
@@ -3404,19 +3576,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (q && u.name.indexOf(q) === -1) return;
       shown++;
       var pct = u.quota ? Math.min(100, Math.round(u.used / u.quota * 100)) : 0;
+      var localOnly = isLocalOnlyUser(u);
+      // Relay test is VLESS only: Trojan would need SHA-224, which
+      // WebCrypto does not offer — so no test button for Trojan users.
+      var relayDisabled = localOnly || u.proto === "trojan";
+      var relayTitle = localOnly ? t("users.localOnlyHint") : (u.proto === "trojan" ? t("users.relayVlessOnly") : t("users.relayTitle"));
       var tr = document.createElement("tr");
       tr.innerHTML =
-        '<td class="cell-main"><b>' + esc(u.name) + '</b><br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0, 13) + '…</span></td>' +
+        '<td class="cell-main"><b>' + esc(u.name) + '</b>' + (localOnly ? '<br><span class="pill warn" title="' + esc(t("users.localOnlyHint")) + '">' + t("users.localOnly") + '</span>' : '') + '<br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0, 13) + '…</span></td>' +
         '<td data-label="' + t("users.th.proto") + '"><span class="pill ' + (u.proto === "vless" ? "ok" : "warn") + '">' + u.proto.toUpperCase() + "</span></td>" +
         '<td data-label="' + t("users.th.usage") + '"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + t("users.usage", { used: fmt(u.used), quota: fmt(u.quota) }) + "</span></div></td>" +
         '<td data-label="' + t("users.th.days") + '">' + (u.days > 0 ? t("users.daysLeft", { n: fmt(u.days) }) : '<span class="pill off">' + t("users.expired") + "</span>") + "</td>" +
         '<td data-label="' + t("users.th.status") + '"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="' + esc(t("users.toggleAria", { name: u.name })) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
         '<td data-label="' + t("users.th.node") + '"><select class="nodeSel" data-i="' + i + '" aria-label="' + esc(t("users.nodeAria", { name: u.name })) + '">' + nodeOptions(u) + "</select></td>" +
         '<td data-label="' + t("users.th.ops") + '"><div class="acts">' +
-        '<button class="iconbtn" title="' + esc(t("users.copyTitle")) + '" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
-        '<button class="iconbtn" title="' + esc(t("users.subTitle")) + '" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(localOnly ? t("users.localOnlyHint") : t("users.copyTitle")) + '" data-act="copy" data-i="' + i + '"' + (localOnly ? ' disabled' : '') + '><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(localOnly ? t("users.localOnlyHint") : t("users.subTitle")) + '" data-act="sub" data-i="' + i + '"' + (localOnly ? ' disabled' : '') + '><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(relayTitle) + '" data-act="relay" data-i="' + i + '"' + (relayDisabled ? ' disabled' : '') + '><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></button>' +
         '<button class="iconbtn" title="' + esc(t("users.delTitle")) + '" data-act="del" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg></button>' +
-        "</div></td>";
+        "</div>" + '<span class="hint mono relayRes" style="font-size:11.5px"></span></td>';
       tb.appendChild(tr);
     });
     $("usersEmpty").hidden = shown > 0;
@@ -3439,6 +3617,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         }
         if (act === "copy") { copyText(currentUserLinks(u).vless, t("toast.configCopied", { name: u.name })); }
         if (act === "sub") { state.subUser = i; renderSub(); showPage("sub"); }
+        if (act === "relay") { runRelayTest(u, b, b.closest("tr").querySelector(".relayRes")); }
         if (act === "del") {
           if (backend.connected) {
             backendApi("/api/users/" + encodeURIComponent(u.id), { method: "DELETE", headers: backendHeaders() })
@@ -3555,13 +3734,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var u = state.users[state.subUser];
     var box = $("subUrl");
     var cv = $("qrCanvas");
+    var localWarn = $("subLocalWarn");
     if (!u) {
       // FIX (was: the previous user's QR stayed on screen with no user).
       box.textContent = "—"; $("vlessLink").textContent = "—"; $("trojanLink").textContent = "—";
       cv.style.display = "none";
       var fb = $("qrFallback"); fb.hidden = false; fb.textContent = t("sub.noUser");
+      if (localWarn) localWarn.hidden = true;
       return;
     }
+    if (localWarn) {
+      localWarn.hidden = !isLocalOnlyUser(u);
+      if (isLocalOnlyUser(u)) localWarn.textContent = t("users.localOnlyWarn");
+    }
+    $("copySub").disabled = isLocalOnlyUser(u);
+    $("copyVless").disabled = isLocalOnlyUser(u);
+    $("copyTrojan").disabled = isLocalOnlyUser(u);
     $("subUserSel").value = String(state.subUser);
     syncDD($("subUserSel"));
     var links = currentUserLinks(u);
