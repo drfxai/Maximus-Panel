@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.4 — 2026-11-28 — Embedded panel now ships the real photos
+
+- **Panel quality fix (user report):** the embedded panel served a
+  gradient SVG placeholder instead of the Colosseum hero and the
+  gladiator-helmet photos, so it looked nothing like the original UI.
+  The two photos are now embedded for real: resized to their display
+  size first (hero 1920px -> 1280px, helmet 1920px -> 420px, shown at
+  210px), so the gzipped worker.js is 197,920 bytes — far under the
+  1 MB compressed script limit. `scripts/build-worker.mjs` no longer
+  strips the photos; it fails the build if a photo is missing or the
+  gzipped script exceeds 950 KB. `worker/tests/embed.test.mjs` now
+  asserts exactly 2 `data:image/webp;base64` photos in the served
+  panel; `tests/build.test.mjs` thresholds updated to the new sizes.
+- `npm test`: 110 tests, 110 pass (unchanged).
+
 ## 1.6.2 — 2026-11-28 — Install docs: KV token everywhere, no secret anywhere
 
 - **Review fix before push:** every install doc (`INSTALL.md` and

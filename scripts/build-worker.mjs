@@ -4,10 +4,12 @@
  * (no wrangler, no Pages, no separate asset upload), so the panel UI must
  * live inside worker.js itself. This script runs AFTER scripts/build.mjs
  * (npm run build runs both): it takes the single-file panel at the repo
- * root, replaces the two ~550 KB base64 photos with a tiny inline SVG,
- * MINIFIES the HTML/CSS/JS (the panel must stay small — Cloudflare's
- * free-plan compressed script limit is 1 MB), and injects the result as
- * the PANEL_HTML const in worker/worker.js.
+ * root — WITH its two real photos (resized at the asset level to fit:
+ * hero 1280px, helmet 420px, so the gzipped script stays far under
+ * Cloudflare's 1 MB free-plan compressed script limit) — MINIFIES the
+ * HTML/CSS/JS, and injects the result as the PANEL_HTML const in
+ * worker/worker.js. The photos are real, not SVG placeholders: the
+ * panel must look like the original UI, images included.
  *
  * Minification is conservative on purpose (no identifier renaming, no
  * statement joining): strip comments, indentation and blank lines,
@@ -22,7 +24,7 @@
  * jsdom and drives it like a user.
  *
  * Safety: the build FAILS if the gzipped worker.js would exceed 950 KB
- * (50 KB margin under the 1 MB limit) or if a base64 photo survives.
+ * (50 KB margin under the 1 MB limit) or if a photo is missing.
  *
  * Run: npm run build   (or: node scripts/build-worker.mjs, after build.mjs)
  */
@@ -36,27 +38,16 @@ import { execFileSync } from "node:child_process";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const workerPath = join(root, "worker", "worker.js");
 
-/* Tiny inline SVG placeholder for the two photos (hero + helmet).
- * Same galactic-blue/gold look, ~600 bytes, no network dependency.
- * The text is the brand name, identical in every language. */
-const PLACEHOLDER =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='450'%3E" +
-  "%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E" +
-  "%3Cstop offset='0' stop-color='%230b1e4b'/%3E%3Cstop offset='1' stop-color='%231e5eff'/%3E" +
-  "%3C/linearGradient%3E%3C/defs%3E%3Crect width='800' height='450' fill='url(%23g)'/%3E" +
-  "%3Ccircle cx='400' cy='225' r='95' fill='none' stroke='%23d4af37' stroke-width='6'/%3E" +
-  "%3Ctext x='400' y='250' font-size='64' text-anchor='middle' fill='%23d4af37' font-family='Georgia,serif'%3EMAXIMUS%3C/text%3E%3C/svg%3E";
-
 const single = readFileSync(join(root, "index.html"), "utf8");
 if (!single.includes("Maximus Panel")) throw new Error("build-worker: single-file panel is missing its title");
 
-// Strip the two base64 photos (each ~550-780 KB) and use the placeholder.
+// The two real photos stay embedded (they are resized small at the asset
+// level — hero 1280px, helmet 420px — so the script fits the limit).
 const dataUri = /data:image\/webp;base64,[A-Za-z0-9+/=]+/g;
 const found = single.match(dataUri) || [];
 if (found.length !== 2) throw new Error(`build-worker: expected 2 base64 photos in index.html, found ${found.length}`);
-const slim = single.replace(dataUri, PLACEHOLDER);
-if (slim.includes("data:image/webp;base64")) throw new Error("build-worker: a base64 photo survived the slimming");
-if (!slim.includes("Maximus Panel")) throw new Error("build-worker: slim panel lost its title");
+const slim = single;
+if (!slim.includes("Maximus Panel")) throw new Error("build-worker: panel lost its title");
 
 // ---------- conservative minification (see header) ----------
 function minifyCSS(css) {
@@ -233,4 +224,4 @@ if (gzipped > 950000) {
 }
 console.log("build-worker ok");
 console.log(`  worker/worker.js  (single-file, ${raw} bytes, ${gzipped} bytes gzipped)`);
-console.log(`  panel embedded:   ${Buffer.byteLength(minified, "utf8")} bytes (minified, photos replaced by inline SVG)`);
+console.log(`  panel embedded:   ${Buffer.byteLength(minified, "utf8")} bytes (minified, with the 2 real photos)`);

@@ -42,8 +42,9 @@ test("GET / with NO bindings serves the embedded panel", async () => {
   assert.match(res.headers.get("Content-Type"), /text\/html/);
   const body = await res.text();
   assert.match(body, /Maximus Panel/);
-  assert.match(body, /data:image\/svg\+xml/);
-  assert.doesNotMatch(body, /data:image\/webp;base64/);
+  // The real photos are embedded (hero + helmet), not SVG placeholders.
+  assert.equal((body.match(/data:image\/webp;base64,/g) || []).length, 2);
+  assert.doesNotMatch(body, /data:image\/svg\+xml/);
 });
 
 test("GET /health with NO bindings answers JSON", async () => {

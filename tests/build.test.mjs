@@ -36,12 +36,16 @@ test("no broken QR CDN; base64 images only in the single-file root output", () =
 });
 
 test("image sources are valid WebP stored as UTF-8 base64 text", () => {
+  // Photos are resized to their display size on purpose (hero 1280px,
+  // helmet 420px — the helmet is shown at 210px) so the embedded panel
+  // fits Cloudflare's 1 MB compressed script limit with real images.
+  const minBytes = { colosseum: 50_000, helmet: 10_000 };
   for (const name of ["colosseum", "helmet"]) {
     const b64 = read(`assets/${name}.webp.b64`).replace(/\s+/g, "");
     const buf = Buffer.from(b64, "base64");
     assert.equal(buf.subarray(0, 4).toString("latin1"), "RIFF");
     assert.equal(buf.subarray(8, 12).toString("latin1"), "WEBP");
-    assert.ok(buf.length > 100_000, `${name} image too small to be real`);
+    assert.ok(buf.length > minBytes[name], `${name} image too small to be real`);
   }
 });
 

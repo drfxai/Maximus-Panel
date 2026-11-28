@@ -7,7 +7,7 @@ Linux VM. All commands run from the repo root (`npm install` first).
 ## Automated tests — all passing
 
 ```bash
-npm run build   # ok — dist/index.html + single-file index.html (~1.8 MB, images embedded) + worker/worker.js with embedded panel (326,002 bytes, 88,977 gzipped)
+npm run build   # ok — dist/index.html + single-file index.html (~435 KB, images embedded) + worker/worker.js with embedded panel (467,617 bytes, 197,920 gzipped)
 npm run check   # node --check on src/app.js, src/lib/*.js, scripts/*.mjs, server/connector.mjs — ok
 npm test        # 110 tests, 0 fail (see below)
 ```
@@ -24,7 +24,7 @@ npm test        # 110 tests, 0 fail (see below)
 | `worker/tests/tunnel.test.mjs` | SHA-224, VLESS/Trojan parsing, mocked WS↔TCP sessions, gating | pass |
 | `worker/tests/servers.test.mjs` (new) | server input validation (credentials → 400), extra links, servers API lifecycle + auth, server subscriptions (ready → server links + REALITY/Hysteria2, pending/missing → 503, never a Worker link) | pass |
 | `worker/tests/assets.test.mjs` (new, 1.5.0; updated 1.6.0) | Static Assets routing: GET / and panel files (/app.js, /styles.css, /lib/core.js, /assets/…) served from `env.ASSETS`; /api/*, /sub/:uuid and /health always win over assets; WebSocket upgrades never serve the panel; unknown asset path returns the assets 404; no ASSETS binding → the EMBEDDED panel is served (200) while the API still works; non-GET methods never read assets | pass |
-| `worker/tests/embed.test.mjs` (new, 1.6.0) | Embedded panel (paste-only deploy): GET / with NO bindings serves the real panel HTML (no base64 photos); /health answers JSON; the default fetch NEVER rejects for any route with no bindings at all (1101 regression — including a WebSocket upgrade without WebSocketPair); non-GET never serves the panel; generated worker.js is 326,002 bytes / 88,977 gzipped, under the 1 MB compressed script limit; the minified embedded panel boots in jsdom (9 sections, stats, language switcher) | pass |
+| `worker/tests/embed.test.mjs` (new, 1.6.0) | Embedded panel (paste-only deploy): GET / with NO bindings serves the real panel HTML (with the 2 real photos embedded); /health answers JSON; the default fetch NEVER rejects for any route with no bindings at all (1101 regression — including a WebSocket upgrade without WebSocketPair); non-GET never serves the panel; generated worker.js is 467,617 bytes / 197,920 gzipped, under the 1 MB compressed script limit; the minified embedded panel boots in jsdom (9 sections, stats, language switcher) | pass |
 | `worker/tests/worker.test.mjs` | user lifecycle, subscriptions, ProxyIP, admin path; unknown GET routes serve the embedded panel (single-page fallback), hidden `/api/*` still 404s when ADMIN_PATH is set; **admin token from KV key `admin:token` when no ADMIN_TOKEN secret (env secret wins, wrong token 401, no token anywhere 500)** | pass |
 
 Total: **110 tests, 110 pass, 0 fail** (was 109 before the KV admin token).
