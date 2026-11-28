@@ -1,0 +1,23 @@
+# Maximus Panel — Cloudflare Worker config
+name = "maximus-panel"
+main = "dist/worker.js"
+compatibility_date = "2025-09-01"
+# Lets the panel reach its own custom domains (domain check); without it a Worker's fetch to
+# its own hostname is short-circuited and the check always fails.
+compatibility_flags = ["global_fetch_strictly_public"]
+workers_dev = true
+
+# Step 2 of the README: create a KV namespace and paste its id here
+#   npx wrangler kv namespace create KV
+[[kv_namespaces]]
+binding = "KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[build]
+command = "node scripts/build.mjs"
+
+[vars]
+PANEL_PATH = "/panel"
+# Optional, set as secrets instead of here:
+#   npx wrangler secret put SETUP_KEY   (required on the first-run form if set)
+#   npx wrangler secret put BOT_TOKEN   (overrides the token saved in the panel)
