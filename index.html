@@ -741,6 +741,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
               <div class="field"><label for="cfgPath"><span data-i18n="connect.pathLabel">Subscription path</span> <small data-i18n="connect.pathHint">(keep it secret)</small></label><input type="text" id="cfgPath" class="ltr" value="sub-legion" /></div>
               <div class="field"><label for="cfgWorker"><span data-i18n="connect.workerLabel">Worker address</span> <small data-i18n="connect.workerHint">(backend — optional)</small></label><input type="text" id="cfgWorker" class="ltr" placeholder="https://maximus-panel-worker.<you>.workers.dev" /></div>
             </div>
+            <p class="hint" style="margin:8px 0 0" data-i18n="connect.sameOriginHint">If this panel is served by the Worker itself, the Worker address is detected automatically — you can leave this empty.</p>
             <div class="row" style="margin-top:13px">
               <div class="field"><label for="cfgBackendToken"><span data-i18n="connect.tokenLabel">Backend admin token</span> <small data-i18n="connect.tokenHint">(stays in this browser only)</small></label><input type="password" id="cfgBackendToken" class="ltr" placeholder="ADMIN_TOKEN" autocomplete="off" /></div>
               <div class="field"><label for="cfgAdminPath"><span data-i18n="connect.adminPathLabel">Hidden admin path</span> <small data-i18n="connect.adminPathHint">(optional — like ADMIN_PATH in the Worker)</small></label><input type="text" id="cfgAdminPath" class="ltr" placeholder="admin-x7k2" autocomplete="off" /></div>
@@ -1230,6 +1231,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "connect.pathHint": "(keep it secret)",
       "connect.workerLabel": "Worker address",
       "connect.workerHint": "(backend — optional)",
+      "connect.sameOriginHint": "If this panel is served by the Worker itself, the Worker address is detected automatically — you can leave this empty.",
       "connect.tokenLabel": "Backend admin token",
       "connect.tokenHint": "(stays in this browser only)",
       "connect.adminPathLabel": "Hidden admin path",
@@ -1574,6 +1576,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "connect.pathHint": "(پنهان نگهش دار)",
       "connect.workerLabel": "نشانی Worker",
       "connect.workerHint": "(بک‌اند — اختیاری)",
+      "connect.sameOriginHint": "اگر این پنل را خود Worker سرو می‌کند، نشانی Worker به‌صورت خودکار شناسایی می‌شود — می‌توانی این فیلد را خالی بگذاری.",
       "connect.tokenLabel": "توکن مدیر بک‌اند",
       "connect.tokenHint": "(فقط در همین مرورگر می‌ماند)",
       "connect.adminPathLabel": "مسیر مخفی مدیر",
@@ -1918,6 +1921,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "connect.pathHint": "(держите его в секрете)",
       "connect.workerLabel": "Адрес Worker",
       "connect.workerHint": "(бэкенд — необязательно)",
+      "connect.sameOriginHint": "Если панель обслуживается самим Worker, адрес Worker определяется автоматически — это поле можно оставить пустым.",
       "connect.tokenLabel": "Токен администратора бэкенда",
       "connect.tokenHint": "(остаётся только в этом браузере)",
       "connect.adminPathLabel": "Скрытый путь администратора",
@@ -2262,6 +2266,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       "connect.pathHint": "（请保密）",
       "connect.workerLabel": "Worker 地址",
       "connect.workerHint": "（后端——可选）",
+      "connect.sameOriginHint": "如果面板由 Worker 本身提供服务，Worker 地址会自动检测——此字段可留空。",
       "connect.tokenLabel": "后端管理员令牌",
       "connect.tokenHint": "（仅保留在此浏览器中）",
       "connect.adminPathLabel": "隐藏管理员路径",
@@ -3197,6 +3202,33 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     } finally { backend.syncing = false; renderBackendState(); }
   }
 
+  /* Same-origin detection: when this panel is served BY the Worker
+     itself (Workers Static Assets), the page's own origin IS the
+     backend — no manual Worker URL needed. Probe GET <origin>/health
+     and adopt the origin only if it answers as this Worker
+     (service "maximus-panel-worker"). Any failure — file://, another
+     host (GitHub Pages, localhost), no network — is silent and the
+     panel stays local-only. The admin token is still entered once
+     by hand and kept in sessionStorage. */
+  function detectSameOriginBackend() {
+    if (state.cfg.worker) return Promise.resolve(false);
+    try {
+      if (!window.location || window.location.protocol === "file:" || typeof fetch !== "function") return Promise.resolve(false);
+      var origin = window.location.origin;
+      if (!origin || origin === "null") return Promise.resolve(false);
+      return fetch(origin + "/health", { method: "GET" }).then(function (res) {
+        if (!res || !res.ok) return false;
+        return res.json().then(function (data) {
+          if (data && data.service === "maximus-panel-worker") {
+            state.cfg.worker = origin; save(); renderCfg();
+            return true;
+          }
+          return false;
+        });
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
   /* ---------------- theme: system / light / dark ---------------- */
   var THEME_KEY = "maximus-panel-theme";
   var themeMode = "system";
@@ -4054,7 +4086,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   renderAll(); renderLabLog(); buildRoute(); renderAdvice();
   if (bridgeToken) { $("srvBridgeToken").value = bridgeToken; $("srvBridgeStatus").textContent = t("servers.bridgeTokenRestored"); }
-  if (backendBase()) syncFromBackend(); // reconnect silently when a Worker is configured
+  // Same-origin first: if this panel is served by the Worker itself,
+  // adopt its host as the backend, then reconnect silently.
+  detectSameOriginBackend().then(function () { if (backendBase()) syncFromBackend(); });
   document.querySelectorAll("select").forEach(function (s) { if (s._ddSync) s._ddSync(); });
   showPage("dash");
 })();

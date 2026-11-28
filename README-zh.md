@@ -53,7 +53,7 @@ Worker；有了个人服务器，UDP、REALITY 和 Hysteria2 也随之可用。
 
 | 部分 | 位置 | 默认 |
 |------|------|------|
-| 面板（前端） | Pages / GitHub Pages / 静态主机 | — |
+| 面板（前端） | **由 Worker 本身提供服务**（Static Assets，`dist/`）——一个地址即面板 + API + 隧道。Pages / GitHub Pages / 静态主机仍可作为独立主机使用 | — |
 | Worker：管理 API + 订阅 + **隧道** | Cloudflare Workers，`*.workers.dev` | 取自请求本身——`wrangler deploy` 之后**无需额外设置** |
 | 隧道连接地址（客户端连接的主机） | **Worker 本身**——或 ProxyIP / 个人域名 | Worker 主机；面板中的手动 **Domain** 字段可以更改它 |
 
@@ -67,18 +67,19 @@ Worker；有了个人服务器，UDP、REALITY 和 Hysteria2 也随之可用。
 Worker 中的第一个 `PROXYIP` > `PANEL_DOMAIN` 变量 > 请求中 Worker 自身
 的主机 > 占位符 `maximus.drfx.online`（目前还没有真实域名）。
 
-快速部署：
+快速部署——一个地址即面板、API、订阅和隧道：
 
 ```bash
+npm run build     # 先构建 dist/——Worker 将提供该目录的服务
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # 把 id 放入 wrangler.toml
 wrangler secret put ADMIN_TOKEN           # 长随机令牌
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 
-然后在面板第 V 区“面板连接”中：输入 Worker 地址 + 管理令牌，点击“测试
-后端连接”；连接后，角斗士通过 API 读取和保存，订阅链接即 Worker 自身的
-`/sub/:uuid`。没有 Worker 地址时，面板与之前一样以纯本地模式运行。
+打开该地址：面板由 Worker 本身加载，第 V 区“面板连接”中的 Worker
+地址已自动填好——只需输入一次管理令牌。没有 Worker 地址时，面板与之
+前一样以纯本地模式运行。
 
 多格式订阅：纯文本、base64、Clash/Mihomo YAML 与 Sing-box JSON——通过
 `?format=` 或根据客户端 User-Agent 自动识别。已停用、已过期或流量超限的

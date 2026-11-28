@@ -13,6 +13,7 @@ Set up Maximus Panel in 4 steps. No personal server needed.
 Run these commands in a terminal:
 
 ```bash
+npm run build     # from the repo root — builds dist/, which the Worker serves
 cd worker
 npm install -g wrangler        # once, if wrangler is not installed
 
@@ -37,15 +38,17 @@ Save the Worker URL from the last step. You need it in Step 2.
 
 ![Step 2 — Open the panel](assets/install-step-2.webp)
 
-Open the panel in a browser — from GitHub Pages, from `dist/` (`npm run dev`),
-or by opening the single-file `index.html`.
+Open the Worker URL from Step 1 in a browser — the panel is served by
+the Worker itself, so the Worker address is already filled in.
 
-Then go to section V, **Panel Connection**, and enter:
-
-1. **Worker URL** — the URL from Step 1.
-2. **Admin token** — the same `ADMIN_TOKEN` you set.
+Then go to section V, **Panel Connection**, and enter only the
+**Admin token** — the same `ADMIN_TOKEN` you set.
 
 Click **Test backend connection**. The status line should say you are connected.
+
+(Opening the panel from anywhere else — GitHub Pages, `dist/`,
+the single-file `index.html` — still works, but then enter the
+Worker URL by hand in section V.)
 
 ---
 

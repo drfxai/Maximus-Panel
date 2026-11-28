@@ -171,6 +171,33 @@
     } finally { backend.syncing = false; renderBackendState(); }
   }
 
+  /* Same-origin detection: when this panel is served BY the Worker
+     itself (Workers Static Assets), the page's own origin IS the
+     backend — no manual Worker URL needed. Probe GET <origin>/health
+     and adopt the origin only if it answers as this Worker
+     (service "maximus-panel-worker"). Any failure — file://, another
+     host (GitHub Pages, localhost), no network — is silent and the
+     panel stays local-only. The admin token is still entered once
+     by hand and kept in sessionStorage. */
+  function detectSameOriginBackend() {
+    if (state.cfg.worker) return Promise.resolve(false);
+    try {
+      if (!window.location || window.location.protocol === "file:" || typeof fetch !== "function") return Promise.resolve(false);
+      var origin = window.location.origin;
+      if (!origin || origin === "null") return Promise.resolve(false);
+      return fetch(origin + "/health", { method: "GET" }).then(function (res) {
+        if (!res || !res.ok) return false;
+        return res.json().then(function (data) {
+          if (data && data.service === "maximus-panel-worker") {
+            state.cfg.worker = origin; save(); renderCfg();
+            return true;
+          }
+          return false;
+        });
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
   /* ---------------- theme: system / light / dark ---------------- */
   var THEME_KEY = "maximus-panel-theme";
   var themeMode = "system";
@@ -1028,7 +1055,9 @@
   }
   renderAll(); renderLabLog(); buildRoute(); renderAdvice();
   if (bridgeToken) { $("srvBridgeToken").value = bridgeToken; $("srvBridgeStatus").textContent = t("servers.bridgeTokenRestored"); }
-  if (backendBase()) syncFromBackend(); // reconnect silently when a Worker is configured
+  // Same-origin first: if this panel is served by the Worker itself,
+  // adopt its host as the backend, then reconnect silently.
+  detectSameOriginBackend().then(function () { if (backendBase()) syncFromBackend(); });
   document.querySelectorAll("select").forEach(function (s) { if (s._ddSync) s._ddSync(); });
   showPage("dash");
 })();

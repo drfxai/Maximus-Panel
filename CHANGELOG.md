@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.5.0 — 2026-11-28 — Worker serves the panel itself (one URL)
+
+- **One Worker URL is now panel + API + subscriptions + tunnel**
+  (NightLine / BPB shape): `wrangler.toml` `[assets]` points at
+  `dist/`, and `worker.js` falls through to `env.ASSETS.fetch()` for
+  every path that is not a WebSocket tunnel upgrade, `/health`,
+  `/sub/:uuid` or `/api/*` — API, subscription and tunnel routes
+  always win over assets. Without the binding (e.g. `worker.js`
+  pasted into the dashboard editor alone) `/` answers a clear 404
+  ("panel not hosted on this Worker") instead of crashing, and the
+  API/tunnel keep working.
+- **Approach chosen: Workers Static Assets, not embedding.** The
+  single-file `index.html` is ~1.77 MB (~1.16 MB gzipped) — over the
+  1 MB compressed script limit of the free plan, so an embedded
+  Worker would fail to deploy on the free tier. Static Assets have no
+  such limit.
+- **Same-origin backend in the panel:** when the panel is served by
+  the Worker it probes `GET <origin>/health` at boot and adopts its
+  own host as the backend URL (only if it answers as this Worker) —
+  the Worker-address field is already filled in. Opened from anywhere
+  else the probe fails silently and the panel stays local-only until
+  a Worker address is entered by hand. The admin token is still
+  entered once and kept in sessionStorage. New `connect.sameOriginHint`
+  string in all 4 languages (343 keys each now).
+- **Bug caught by the smoke test:** the first `[assets]` placement
+  sat above `kv_namespaces` in `wrangler.toml` — in TOML everything
+  after a `[table]` header belongs to that table, so wrangler read
+  `kv_namespaces` as an assets field and the MAXIMUS_KV binding never
+  loaded (`/api/users` → 500). The `[assets]` table now sits last in
+  the file, with a comment explaining why.
+- **Verified locally (no Cloudflare account, no deploy):** `npm test`
+  **103/103 pass** (was 91; +10 new `worker/tests/assets.test.mjs`
+  tests, +2 DOM same-origin tests) and a real `wrangler dev` smoke
+  test (wrangler 4.169.0, local mode): `GET /` 200 (panel HTML),
+  `/app.js` 200, `/health` 200, `/api/users` 401 without/wrong token
+  and 200 with the token, `/sub/<unknown>` 404, `/nope` 404. Note:
+  without an ADMIN_TOKEN the API answers 500 ("ADMIN_TOKEN secret is
+  not configured") — pre-existing `requireAdmin` guard, not an assets
+  problem.
+- **Docs:** `worker/README.md` has a "Panel hosting — one URL"
+  section (wrangler deploy path + the honest dashboard-only limit:
+  the dashboard cannot upload Worker Static Assets, so dashboard
+  paste gives API+tunnel only and the panel must go on Pages Direct
+  Uploads instead); `README.md` + all three translated READMEs and
+  all four `INSTALL-*.md` guides updated to the one-URL flow.
+
 ## 1.4.1 — 2026-11-28 — Visual setup guide (INSTALL.md)
 
 - Very simple, picture-first installation guide in 4 steps

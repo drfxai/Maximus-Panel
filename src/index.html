@@ -217,6 +217,7 @@
               <div class="field"><label for="cfgPath"><span data-i18n="connect.pathLabel">Subscription path</span> <small data-i18n="connect.pathHint">(keep it secret)</small></label><input type="text" id="cfgPath" class="ltr" value="sub-legion" /></div>
               <div class="field"><label for="cfgWorker"><span data-i18n="connect.workerLabel">Worker address</span> <small data-i18n="connect.workerHint">(backend — optional)</small></label><input type="text" id="cfgWorker" class="ltr" placeholder="https://maximus-panel-worker.<you>.workers.dev" /></div>
             </div>
+            <p class="hint" style="margin:8px 0 0" data-i18n="connect.sameOriginHint">If this panel is served by the Worker itself, the Worker address is detected automatically — you can leave this empty.</p>
             <div class="row" style="margin-top:13px">
               <div class="field"><label for="cfgBackendToken"><span data-i18n="connect.tokenLabel">Backend admin token</span> <small data-i18n="connect.tokenHint">(stays in this browser only)</small></label><input type="password" id="cfgBackendToken" class="ltr" placeholder="ADMIN_TOKEN" autocomplete="off" /></div>
               <div class="field"><label for="cfgAdminPath"><span data-i18n="connect.adminPathLabel">Hidden admin path</span> <small data-i18n="connect.adminPathHint">(optional — like ADMIN_PATH in the Worker)</small></label><input type="text" id="cfgAdminPath" class="ltr" placeholder="admin-x7k2" autocomplete="off" /></div>

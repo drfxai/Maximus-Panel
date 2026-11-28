@@ -57,7 +57,7 @@ Worker؛ با سرور شخصی، UDP و REALITY و Hysteria2 هم باز می�
 
 | بخش | کجا | پیش‌فرض |
 |---|---|---|
-| پنل (فرانت‌اند) | Pages / GitHub Pages / هاست استاتیک | — |
+| پنل (فرانت‌اند) | **خود Worker آن را سرو می‌کند** (Static Assets، `dist/`) — یک آدرس برای پنل + API + تونل. Pages / GitHub Pages / هاست استاتیک هنوز به‌عنوان هاست جدا کار می‌کنند | — |
 | Worker: API مدیر + اشتراک + **تونل** | Cloudflare Workers با `*.workers.dev` | از خود درخواست گرفته می‌شود — **بدون تنظیم اضافه بعد از `wrangler deploy`** |
 | نشانی اتصال تونل (هاستی که کلاینت به آن وصل می‌شود) | **خود Worker** — یا ProxyIP / دامین شخصی | هاست Worker؛ فیلد دستی **دامنه** در پنل آن را عوض می‌کند |
 
@@ -73,19 +73,19 @@ SNI همیشه هاست Worker می‌ماند. UDP روی Worker ممکن نی�
 هاست خود Worker از درخواست > نمونه‌ی `maximus.drfx.online` (هنوز
 دامنه‌ی واقعی‌ای وجود ندارد).
 
-استقرار کوتاه:
+استقرار کوتاه — یک آدرس برای پنل، API، اشتراک و تونل:
 
 ```bash
+npm run build     # اول dist/ را می‌سازد — ورکر همین پوشه را سرو می‌کند
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # شناسه را در wrangler.toml بگذار
 wrangler secret put ADMIN_TOKEN           # توکن طولانی و تصادفی
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 
-بعد در پنل، بخش V «اتصال پنل»: نشانی Worker + توکن مدیر را وارد کن،
-«آزمایش اتصال بک‌اند» را بزن؛ در حالت متصل، گلادیاتورها از API خوانده
-و ذخیره می‌شوند و لینک اشتراک همان `/sub/:uuid` خود Worker است. بدون
-نشانی Worker، پنل دقیقاً مثل قبل فقط-محلی کار می‌کند.
+همان آدرس را باز کن: پنل از خود ورکر بار می‌شود و نشانی ورکر در بخش V
+«اتصال پنل» از قبل پر شده است — فقط توکن مدیر را یک بار وارد کن. بدون
+نشانی ورکر، پنل دقیقاً مثل قبل فقط-محلی کار می‌کند.
 
 اشتراک چندفرمتی: متن ساده، base64، Clash/Mihomo YAML و Sing-box JSON —
 با `?format=` یا خودکار از روی User-Agent کلاینت. اشتراک کاربر غیرفعال،
@@ -130,8 +130,8 @@ npm run dev       # serves dist/ at http://localhost:8080/
 ## تست — Tests
 
 ```bash
-npm test          # unit + build + DOM + worker + i18n tests (91 tests, no browser needed)
-npm run test:worker  # only the Worker tests (16 management + 16 tunnel + 6 servers tests)
+npm test          # unit + build + DOM + worker + i18n tests (103 tests, no browser needed)
+npm run test:worker  # only the Worker tests (16 management + 16 tunnel + 6 servers + 10 assets tests)
 npm run test:e2e  # Playwright end-to-end (needs: npx playwright install chromium)
 npm run check     # node --check on every JS file + worker.js import check
 ```

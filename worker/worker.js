@@ -6,6 +6,11 @@
  *   - public per-user subscriptions (/sub/:uuid, plain text, base64,
  *     Clash/Mihomo YAML or Sing-box JSON — explicit ?format= or
  *     auto-detected from the client's User-Agent)
+ *   - the panel UI itself: Workers Static Assets (wrangler.toml
+ *     [assets], directory ../dist) — GET / and every other non-API
+ *     path is served from dist/ by env.ASSETS.fetch(), so ONE Worker
+ *     URL is panel + API + subscriptions + tunnel. API, subscription
+ *     and tunnel routes always win over assets.
  *   - VLESS / Trojan link building, byte-for-byte the same format the
  *     front-end already generates in src/lib/core.js
  *   - auto-disable: a subscription stops working when the user is
@@ -1349,7 +1354,23 @@ export async function handleRequest(request, env, ctx = null) {
       return errorResponse(request, env, 404, "unknown api route");
     }
 
-    return errorResponse(request, env, 404, "not found");
+    // ---- panel UI: Workers Static Assets (dist/) ----
+    // Every path that is not /health, /api/*, /sub/* or a WebSocket
+    // tunnel upgrade is a panel file: GET / serves dist/index.html,
+    // /styles.css, /app.js, /lib/*, /vendor/*, /assets/* come from
+    // the same directory. env.ASSETS only exists when wrangler.toml
+    // [assets] is configured and the deploy uploaded dist/ — without
+    // it (e.g. worker.js pasted into the dashboard editor alone) the
+    // panel is not served and this answers 404 instead of crashing,
+    // while the API and tunnel above keep working. Non-GET/HEAD
+    // methods never read assets.
+    if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+      if (method === "GET" || method === "HEAD") {
+        return env.ASSETS.fetch(request);
+      }
+      return errorResponse(request, env, 404, "not found");
+    }
+    return errorResponse(request, env, 404, "panel not hosted on this Worker — deploy with Static Assets (wrangler.toml [assets]) or host the panel separately");
   } catch (err) {
     const status = err && Number.isInteger(err.status) ? err.status : 500;
     const message = status === 500 ? "internal error" : err.message || "error";

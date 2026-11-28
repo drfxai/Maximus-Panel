@@ -50,3 +50,20 @@ ADMIN_PATH = ""
 
 # ADMIN_TOKEN is a SECRET, never a [vars] entry:
 #   wrangler secret put ADMIN_TOKEN
+
+# Static Assets: this Worker also serves the panel UI itself (dist/),
+# so ONE Worker URL is panel + API + subscriptions + tunnel — the
+# professional single-deploy shape (NightLine / BPB style).
+# `wrangler deploy` uploads dist/ together with worker.js. dist/ is
+# build output (gitignored) — run `npm run build` from the repo root
+# first, otherwise there is nothing to serve. The Worker code calls
+# env.ASSETS.fetch() for every path that is not /health, /api/*,
+# /sub/*, /dns-query/* or a WebSocket tunnel upgrade. Without this
+# binding (e.g. worker.js pasted into the dashboard editor alone)
+# the panel is NOT served — / answers 404 and the API/tunnel still work.
+# NOTE: this table MUST stay last in the file — in TOML, everything
+# after a [table] header belongs to that table until the next header,
+# so putting it higher would swallow kv_namespaces / [vars] below it.
+[assets]
+directory = "../dist"
+binding = "ASSETS"

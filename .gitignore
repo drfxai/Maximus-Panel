@@ -11,3 +11,7 @@ Thumbs.db
 
 # Binary images live only in dist/ (decoded by the build from assets/*.webp.b64)
 assets/*.webp
+
+# Wrangler local dev state (created by `wrangler dev`, never deployed)
+.wrangler/
+worker/.wrangler/

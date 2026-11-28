@@ -13,6 +13,7 @@
 在终端中运行以下命令：
 
 ```bash
+npm run build     # from the repo root — builds dist/, which the Worker serves
 cd worker
 npm install -g wrangler        # once, if wrangler is not installed
 
@@ -37,15 +38,16 @@ wrangler deploy
 
 ![第 2 步 — 打开面板](assets/install-step-2.webp)
 
-在浏览器中打开面板——通过 GitHub Pages、从 `dist/` 目录
-（`npm run dev`），或直接打开单文件 `index.html`。
+在浏览器中打开第 1 步得到的 Worker 地址——面板由 Worker 本身提供
+服务，因此 Worker 地址已自动填好。
 
-然后进入第 V 部分**面板连接**，输入：
-
-1. **Worker 地址**——第 1 步得到的地址。
-2. **管理员令牌**——与你设置的 `ADMIN_TOKEN` 相同。
+然后进入第 V 部分**面板连接**，只需输入**管理员令牌**——与你设置的
+`ADMIN_TOKEN` 相同。
 
 点击**测试后端连接**。状态栏应显示已连接。
+
+（从其他地方打开面板——GitHub Pages、`dist/` 目录、单文件
+`index.html`——仍然可用，但需要在第 V 部分手动输入 Worker 地址。）
 
 ---
 

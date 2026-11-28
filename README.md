@@ -59,7 +59,7 @@ real-client testing details are in `worker/README.md`.
 
 | Part | Where | Default |
 |------|-------|---------|
-| Panel (front-end) | Pages / GitHub Pages / static host | — |
+| Panel (front-end) | **Served by the Worker itself** (Static Assets, `dist/`) — one URL is panel + API + tunnel. Pages / GitHub Pages / a static host still work as a separate host | — |
 | Worker: admin API + subscription + **tunnel** | Cloudflare Workers on `*.workers.dev` | Taken from the request itself — **no extra setup after `wrangler deploy`** |
 | Tunnel connect address (the host the client connects to) | **The Worker itself** — or a ProxyIP / personal domain | The Worker host; the manual **Domain** field in the panel changes it |
 
@@ -75,20 +75,23 @@ Connect-address priority in generated links: manual Domain field in the panel
 the Worker's own host from the request > the placeholder
 `maximus.drfx.online` (no real domain exists yet).
 
-Quick deploy:
+Quick deploy — one URL serves the panel, the API, subscriptions and
+the tunnel (Static Assets, `wrangler.toml` `[assets]` → `dist/`):
 
 ```bash
+npm run build                              # builds dist/ first
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # put the id in wrangler.toml
 wrangler secret put ADMIN_TOKEN           # long random token
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 
-Then in the panel, section V "Panel Connection": enter the Worker address +
-admin token and press "Test backend connection"; when connected, gladiators
-are read and saved through the API and the subscription link is the Worker's
-own `/sub/:uuid`. Without a Worker address, the panel works exactly as before
-in local-only mode.
+Open that URL: the panel loads from the Worker itself, and the
+Worker address in section V "Panel Connection" is already filled in
+— only the admin token still needs entering (once, kept in
+sessionStorage). Opened from anywhere else, the panel stays
+local-only until a Worker address is entered by hand. Without a
+Worker address, the panel works exactly as before in local-only mode.
 
 Multi-format subscriptions: plain text, base64, Clash/Mihomo YAML and
 Sing-box JSON — via `?format=` or automatically from the client's User-Agent.
@@ -125,8 +128,13 @@ Or with no tools at all: open `index.html` in a browser (the images in
 
 ## Deploy
 
+- **One URL (recommended):** `npm run build` then `wrangler deploy`
+  from `worker/` — the Worker serves the panel from `dist/` itself,
+  plus the API, subscriptions and tunnel. The dashboard alone cannot
+  upload Worker Static Assets (see `worker/README.md`).
 - **Cloudflare Pages:** deploy the `dist/` output (`npm run build` then
-  `npx wrangler pages deploy dist --project-name maximus-panel`).
+  `npx wrangler pages deploy dist --project-name maximus-panel`) — the
+  panel then needs the Worker address entered in section V.
 - **GitHub Pages:** serve this repo with Pages from the `main` branch and the
   root; the single-file `index.html` at the root is ready.
 - **Backend (optional):** deploy from `worker/` as in the "Backend" section
@@ -136,8 +144,8 @@ Or with no tools at all: open `index.html` in a browser (the images in
 ## Tests
 
 ```bash
-npm test          # unit + build + DOM + worker + i18n tests (91 tests, no browser needed)
-npm run test:worker  # only the Worker tests (16 management + 16 tunnel + 6 servers tests)
+npm test          # unit + build + DOM + worker + i18n tests (103 tests, no browser needed)
+npm run test:worker  # only the Worker tests (16 management + 16 tunnel + 6 servers + 10 assets tests)
 npm run test:e2e  # Playwright end-to-end (needs: npx playwright install chromium)
 npm run check     # node --check on every JS file + worker.js import check
 ```

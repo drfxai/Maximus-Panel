@@ -11,9 +11,59 @@ a Worker deploy and no personal server.
 
 | Piece | Where it runs | Default |
 |---|---|---|
-| Panel (front-end) | Cloudflare Pages / GitHub Pages / any static host | — |
+| Panel (front-end) | **Served by the Worker itself** (Static Assets, `dist/`) — one URL is panel + API + subscriptions + tunnel. Pages / GitHub Pages / any static host still work as a separate host | — |
 | Worker: admin API + subscriptions + tunnel | Cloudflare Workers, `*.workers.dev` | derived from the request — **zero config after `wrangler deploy`** |
 | VLESS / Trojan tunnel endpoint (the server clients connect to) | **This Worker itself** — WebSocket in, TCP out via `cloudflare:sockets` | the Worker host, or a ProxyIP / custom domain (see below) |
+
+## Panel hosting — one URL for everything
+
+The Worker serves the panel UI itself, like NightLine / BPB: `GET /`
+returns the built panel from `dist/`, and `/api/*`, `/sub/*`,
+`/health` and the WebSocket tunnel are handled by the Worker code.
+Routing precedence inside `handleRequest`: WebSocket tunnel upgrade →
+`/health` → `/sub/:uuid` → `/api/*` → Static Assets (`env.ASSETS.fetch`)
+for everything else. The admin token is still entered once in the
+panel (section V) and kept in sessionStorage; the panel detects its
+own Worker host automatically (it probes `GET <origin>/health` and
+adopts the origin only if it answers as this Worker), so when the
+panel is served by the Worker the Worker-address field is already
+filled in. Opened from anywhere else (GitHub Pages, a local file),
+the probe fails silently and the panel stays local-only until a
+Worker address is entered by hand.
+
+Why Static Assets and not embedding the panel in `worker.js`: the
+single-file `index.html` is ~1.77 MB (~1.16 MB gzipped), over the
+**1 MB compressed script limit of the free plan** — an embedded
+Worker would fail to deploy on the free tier. Static Assets have no
+such limit, and `dist/` is only ~35 KB of HTML plus separate JS/CSS.
+
+Deploying is one command (from the repo root, then `worker/`):
+
+```bash
+npm run build          # builds dist/ — the Worker serves this directory
+cd worker
+wrangler kv namespace create MAXIMUS_KV   # paste the id into wrangler.toml
+wrangler secret put ADMIN_TOKEN           # long random token
+wrangler deploy                           # uploads worker.js + dist/ together
+# -> https://maximus-panel-worker.<you>.workers.dev — open it: the panel loads
+```
+
+**Dashboard-only deploy (honest limit):** the Cloudflare dashboard
+cannot upload Worker Static Assets — pasting `worker.js` into the
+dashboard editor deploys the API + tunnel only, and `/` answers a
+clear 404 ("panel not hosted on this Worker"). To host the panel
+without wrangler, upload `dist/` to **Cloudflare Pages → Direct
+Uploads** instead, then enter the Worker URL in the panel's section V
+as before. The one-URL shape needs `wrangler deploy`.
+
+**Local smoke test (no account, no deploy):**
+`npx wrangler dev --port 8787 --var ADMIN_TOKEN:<test-token>` from
+`worker/` — verified 2026-11-28 with wrangler 4.169.0: `GET /` 200
+(panel HTML), `/health` 200, `/api/users` 401 without/a wrong token
+and 200 with the token, `/sub/<unknown>` 404, `/nope` 404. Note:
+without `--var ADMIN_TOKEN` the API answers 500 ("ADMIN_TOKEN
+secret is not configured") — that is the pre-existing guard in
+`requireAdmin`, not an assets problem.
 
 The Worker is the exit: a client opens a WebSocket to the Worker, the
 Worker checks the uuid/password against the KV users, then dials the

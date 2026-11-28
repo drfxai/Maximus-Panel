@@ -13,7 +13,7 @@ import { JSDOM } from "jsdom";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const html = readFileSync(join(root, "index.html"), "utf8");
 
-function makeDom(seedStorage) {
+function makeDom(seedStorage, fetchStub) {
   const darkRects = { count: 0 };
   const dom = new JSDOM(html, {
     url: "http://localhost/",
@@ -37,7 +37,7 @@ function makeDom(seedStorage) {
       window.URL.createObjectURL = () => "blob:fake";
       window.URL.revokeObjectURL = () => {};
       window.document.execCommand = () => true;
-      window.fetch = globalThis.fetch;
+      window.fetch = fetchStub || globalThis.fetch;
       if (seedStorage) {
         for (const [k, v] of Object.entries(seedStorage)) window.localStorage.setItem(k, v);
       }
@@ -56,6 +56,32 @@ test("panel boots: 9 sections, stats, no boot errors", async () => {
   assert.equal(document.title, "Maximus Panel");
   assert.ok(document.querySelector('section.page[data-page="dash"]').classList.contains("on"));
   assert.equal(document.getElementById("stUsers").textContent.trim(), "4");
+  dom.window.close();
+});
+
+test("same-origin backend: panel served by the Worker adopts its host, no manual URL", async () => {
+  // The page origin (http://localhost in jsdom) answers /health as
+  // this Worker — the panel must adopt it as the backend URL.
+  const fetchStub = async (url) => {
+    assert.equal(url, "http://localhost/health");
+    return { ok: true, json: async () => ({ ok: true, service: "maximus-panel-worker" }) };
+  };
+  const { dom } = makeDom(null, fetchStub);
+  const { document } = dom.window;
+  await sleep(100);
+  assert.equal(document.getElementById("cfgWorker").value, "http://localhost");
+  const saved = JSON.parse(dom.window.localStorage.getItem("maximus-panel-v1"));
+  assert.equal(saved.cfg.worker, "http://localhost");
+  dom.window.close();
+});
+
+test("same-origin backend: probe failure stays local-only, no crash", async () => {
+  const fetchStub = async () => { throw new Error("network down"); };
+  const { dom } = makeDom(null, fetchStub);
+  const { document } = dom.window;
+  await sleep(100);
+  assert.equal(document.getElementById("cfgWorker").value, "");
+  assert.equal(document.querySelectorAll("#mainNav button").length, 9);
   dom.window.close();
 });
 
