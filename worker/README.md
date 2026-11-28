@@ -118,6 +118,19 @@ everything in a catch-all that answers 500 JSON. Verified by
 `worker/tests/embed.test.mjs`: with no bindings at all, every route
 resolves to a Response.
 
+### Error 1042 after an API re-deploy — workers.dev was disabled
+
+Proven 2026-11-28 (v1.6.4 deploy): after DELETE + PUT of the Worker
+through the API, every route answered `404 / error code: 1042`.
+The account subdomain (`drfxwar`) still existed and the script
+settings were correct — but the **script's own** workers.dev route
+was `enabled: false`. An API PUT does not necessarily turn it on.
+Fix: `POST /accounts/{id}/workers/scripts/{name}/subdomain`
+`{"enabled": true}` (verified: before `false`, after `true`,
+routes answered 200 immediately). Always check
+`GET .../subdomain` after an API deploy; a dashboard deploy turns
+it on by default, an API deploy may not.
+
 **Local smoke test (no account, no deploy):**
 `npx wrangler dev --port 8787 --var ADMIN_TOKEN:<test-token>` from
 `worker/` — verified 2026-11-28 with wrangler 4.169.0: `GET /` 200
