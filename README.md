@@ -82,7 +82,7 @@ the tunnel (Static Assets, `wrangler.toml` `[assets]` → `dist/`):
 npm run build                              # builds dist/ first
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # put the id in wrangler.toml
-wrangler secret put ADMIN_TOKEN           # long random token
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"  # admin token (NOT a secret — see worker/README.md, Error 1101)
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 
@@ -128,10 +128,18 @@ Or with no tools at all: open `index.html` in a browser (the images in
 
 ## Deploy
 
-- **One URL (recommended):** `npm run build` then `wrangler deploy`
-  from `worker/` — the Worker serves the panel from `dist/` itself,
-  plus the API, subscriptions and tunnel. The dashboard alone cannot
-  upload Worker Static Assets (see `worker/README.md`).
+- **One URL, paste-only (recommended):** copy `worker/worker.js`
+  into the Cloudflare dashboard (**Workers & Pages** → **Create** →
+  **Worker** → **Edit code** → paste → **Save and deploy**), bind
+  the `MAXIMUS_KV` namespace and set the admin token as KV key
+  `admin:token` (NOT as a secret — a secret binding breaks startup
+  with live error 1101, see `worker/README.md`), then
+  open the Worker's `*.workers.dev` URL — the panel is embedded in
+  the script and loads immediately. No terminal, no wrangler.
+  Details in `worker/README.md`.
+- **One URL with wrangler:** `npm run build` then `wrangler deploy`
+  from `worker/` — the Worker serves the panel from `dist/` itself
+  (full photos), plus the API, subscriptions and tunnel.
 - **Cloudflare Pages:** deploy the `dist/` output (`npm run build` then
   `npx wrangler pages deploy dist --project-name maximus-panel`) — the
   panel then needs the Worker address entered in section V.

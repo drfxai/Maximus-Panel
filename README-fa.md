@@ -79,7 +79,7 @@ SNI همیشه هاست Worker می‌ماند. UDP روی Worker ممکن نی�
 npm run build     # اول dist/ را می‌سازد — ورکر همین پوشه را سرو می‌کند
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # شناسه را در wrangler.toml بگذار
-wrangler secret put ADMIN_TOKEN           # توکن طولانی و تصادفی
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"   # توکن طولانی و تصادفی
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 

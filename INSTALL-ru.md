@@ -4,6 +4,8 @@
 
 Настройте Maximus Panel за 4 шага. Личный сервер не нужен.
 
+> **Ещё проще — без терминала:** скопируйте `worker/worker.js` в панель Cloudflare, привяжите пространство `MAXIMUS_KV`, задайте секрет `ADMIN_TOKEN` и откройте URL воркера — панель встроена в сам скрипт и загружается сразу. Полное руководство: `worker/README.md`.
+
 ---
 
 ## Шаг 1 — Разверните Worker в Cloudflare
@@ -21,9 +23,9 @@ npm install -g wrangler        # once, if wrangler is not installed
 wrangler kv namespace create MAXIMUS_KV
 wrangler kv namespace create MAXIMUS_KV --preview
 
-# 2. Set the admin token (secret — never put it in a file)
-wrangler secret put ADMIN_TOKEN
-#    <- type a long random token, e.g. from: openssl rand -hex 32
+# 2. Set the admin token as a KV entry (NOT a secret binding — a secret
+#    breaks Worker startup with Cloudflare error 1101)
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"
 
 # 3. Deploy
 wrangler deploy
@@ -90,7 +92,7 @@ wrangler deploy
 
 - **Неверный токен?** Токен в панели должен точно совпадать с тем
   `ADMIN_TOKEN`, который вы задали командой
-  `wrangler secret put ADMIN_TOKEN`.
+  ключ KV `admin:token`.
 - **Соединение блокируется?** `*.workers.dev` часто фильтруется.
   Укажите чистый IP как `PROXYIP` в `wrangler.toml` (и разверните
   заново) или используйте свой домен.

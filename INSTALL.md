@@ -4,6 +4,8 @@
 
 Set up Maximus Panel in 4 steps. No personal server needed.
 
+> **Even simpler — no terminal:** copy `worker/worker.js` into the Cloudflare dashboard, bind the `MAXIMUS_KV` namespace, add a KV entry `admin:token` with a long random token (dashboard: KV → MAXIMUS_KV → Add entry; never a secret binding — it breaks startup with error 1101), and open the Worker URL — the panel is embedded in the script and loads immediately. Full paste guide: `worker/README.md`.
+
 ---
 
 ## Step 1 — Deploy the Worker to Cloudflare
@@ -21,9 +23,9 @@ npm install -g wrangler        # once, if wrangler is not installed
 wrangler kv namespace create MAXIMUS_KV
 wrangler kv namespace create MAXIMUS_KV --preview
 
-# 2. Set the admin token (secret — never put it in a file)
-wrangler secret put ADMIN_TOKEN
-#    <- type a long random token, e.g. from: openssl rand -hex 32
+# 2. Set the admin token as a KV entry (NOT a secret binding — a secret
+#    breaks Worker startup with Cloudflare error 1101)
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"
 
 # 3. Deploy
 wrangler deploy
@@ -86,7 +88,7 @@ gaming) and REALITY / Hysteria2. See section IX, **My Servers**, in the panel.
 ## Troubleshooting
 
 - **Wrong token?** The token in the panel must be exactly the same as
-  the `ADMIN_TOKEN` you set with `wrangler secret put ADMIN_TOKEN`.
+  the token you stored as KV key `admin:token`.
 - **Connection blocked?** `*.workers.dev` is often filtered. Set a clean
   IP as `PROXYIP` in `wrangler.toml` (and redeploy), or use your own domain.
 - **No voice/video calls?** The Worker has no UDP. Voice and video calls

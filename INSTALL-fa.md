@@ -4,6 +4,8 @@
 
 پنل ماکسیموس را در ۴ قدم راه بیندازید. سرور شخصی لازم نیست.
 
+> **ساده‌تر — بدون ترمینال:** فایل `worker/worker.js` را در داشبورد Cloudflare کپی کنید، نیم‌اسپیس `MAXIMUS_KV` را وصل کنید، سکرت `ADMIN_TOKEN` را بگذارید و آدرس ورکر را باز کنید — پنل داخل خود فایل است و فوراً بالا می‌آید. راهنمای کامل: `worker/README.md`.
+
 ---
 
 ## قدم ۱ — ورکر را روی کلودفلر مستقر کنید
@@ -21,9 +23,9 @@ npm install -g wrangler        # once, if wrangler is not installed
 wrangler kv namespace create MAXIMUS_KV
 wrangler kv namespace create MAXIMUS_KV --preview
 
-# 2. Set the admin token (secret — never put it in a file)
-wrangler secret put ADMIN_TOKEN
-#    <- type a long random token, e.g. from: openssl rand -hex 32
+# 2. Set the admin token as a KV entry (NOT a secret binding — a secret
+#    breaks Worker startup with Cloudflare error 1101)
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"
 
 # 3. Deploy
 wrangler deploy
@@ -88,7 +90,7 @@ REALITY / Hysteria2 را اضافه می‌کند. بخش IX یعنی **سرور
 ## رفع مشکل
 
 - **توکن اشتباه است؟** توکنی که در پنل می‌زنید باید دقیقاً همان
-  `ADMIN_TOKEN` باشد که با `wrangler secret put ADMIN_TOKEN` تنظیم کردید.
+  `ADMIN_TOKEN` باشد که به‌عنوان کلید `admin:token` در KV ذخیره کردید.
 - **اتصال مسدود است؟** آدرس `*.workers.dev` معمولاً فیلتر می‌شود. یک
   آی‌پی تمیز را در `wrangler.toml` به‌عنوان `PROXYIP` بگذارید (و دوباره
   مستقر کنید)، یا از دامین خودتان استفاده کنید.

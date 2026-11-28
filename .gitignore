@@ -15,3 +15,6 @@ assets/*.webp
 # Wrangler local dev state (created by `wrangler dev`, never deployed)
 .wrangler/
 worker/.wrangler/
+
+# Local admin token for the deployed Worker (created by deploy, never committed)
+worker/.admin-token.txt

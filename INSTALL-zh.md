@@ -4,6 +4,8 @@
 
 只需 4 步即可完成 Maximus Panel 的安装。不需要个人服务器。
 
+> **更简单——无需终端：** 将 `worker/worker.js` 复制到 Cloudflare 控制面板中，绑定 `MAXIMUS_KV` 命名空间，设置 `ADMIN_TOKEN` 密钥，然后打开 Worker 网址——面板已嵌入脚本中，会立即加载。完整粘贴指南见 `worker/README.md`。
+
 ---
 
 ## 第 1 步 — 把 Worker 部署到 Cloudflare
@@ -21,9 +23,9 @@ npm install -g wrangler        # once, if wrangler is not installed
 wrangler kv namespace create MAXIMUS_KV
 wrangler kv namespace create MAXIMUS_KV --preview
 
-# 2. Set the admin token (secret — never put it in a file)
-wrangler secret put ADMIN_TOKEN
-#    <- type a long random token, e.g. from: openssl rand -hex 32
+# 2. Set the admin token as a KV entry (NOT a secret binding — a secret
+#    breaks Worker startup with Cloudflare error 1101)
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"
 
 # 3. Deploy
 wrangler deploy
@@ -85,7 +87,7 @@ wrangler deploy
 ## 故障排除
 
 - **令牌错误？**面板中输入的令牌必须与你用
-  `wrangler secret put ADMIN_TOKEN` 设置的 `ADMIN_TOKEN` 完全一致。
+  作为 KV 键 `admin:token` 存储的令牌 完全一致。
 - **连接被拦截？**`*.workers.dev` 经常会被过滤。请在 `wrangler.toml`
   中把一个干净 IP 设为 `PROXYIP`（然后重新部署），或使用你自己的域名。
 - **语音/视频通话无法使用？**Worker 没有 UDP。语音和视频通话

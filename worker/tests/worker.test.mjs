@@ -145,11 +145,40 @@ test("health is public; /api/* requires the Bearer token", async () => {
   assert.ok(preflight.headers.get("Access-Control-Allow-Origin"));
 });
 
-test("unknown routes and bad JSON give clean 404/400 without internals", async () => {
+test("admin token from KV key admin:token when no ADMIN_TOKEN secret", async () => {
+  // A secret_text binding breaks worker startup on some accounts (live
+  // 1101, 2026-11-28) — the token can live in KV instead. Env secret
+  // still wins when both are set; no token anywhere fails closed (500).
+  const kv = makeKv();
+  await kv.put("admin:token", "kv-admin-token");
+  const env = { MAXIMUS_KV: kv, PANEL_DOMAIN: "maximus.drfx.online" }; // no ADMIN_TOKEN
+  const ok = await handleRequest(req("/api/users", { headers: { Authorization: "Bearer kv-admin-token" } }), env);
+  assert.equal(ok.status, 200);
+  const wrong = await handleRequest(req("/api/users", { headers: { Authorization: "Bearer wrong" } }), env);
+  assert.equal(wrong.status, 401);
+  const none = await handleRequest(req("/api/users"), env);
+  assert.equal(none.status, 401);
+
+  const kvEmpty = makeKv();
+  const envNoToken = { MAXIMUS_KV: kvEmpty, PANEL_DOMAIN: "maximus.drfx.online" };
+  const missing = await handleRequest(req("/api/users", { headers: authHeaders() }), envNoToken);
+  assert.equal(missing.status, 500);
+
+  // Env secret takes precedence over the KV token.
+  const envBoth = makeEnv(kv); // ADMIN_TOKEN=test-admin-token + KV has kv-admin-token
+  const envOk = await handleRequest(req("/api/users", { headers: authHeaders() }), envBoth);
+  assert.equal(envOk.status, 200);
+  const kvRejected = await handleRequest(req("/api/users", { headers: { Authorization: "Bearer kv-admin-token" } }), envBoth);
+  assert.equal(kvRejected.status, 401);
+});
+
+test("unknown routes serve the embedded panel, bad JSON gives clean 400 without internals", async () => {
   const env = makeEnv(makeKv());
+  // Unknown GET routes fall through to the embedded panel (single-page
+  // app behaviour) — never a stack trace or internals.
   const nf = await handleRequest(req("/nope"), env);
-  assert.equal(nf.status, 404);
-  assert.ok(!(await nf.text()).includes("Error"));
+  assert.equal(nf.status, 200);
+  assert.match(await nf.text(), /Maximus Panel/);
   const bad = await handleRequest(
     req("/api/users", { method: "POST", headers: authHeaders(), body: "{not json" }),
     env,

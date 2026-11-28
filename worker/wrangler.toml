@@ -60,7 +60,9 @@ ADMIN_PATH = ""
 # env.ASSETS.fetch() for every path that is not /health, /api/*,
 # /sub/*, /dns-query/* or a WebSocket tunnel upgrade. Without this
 # binding (e.g. worker.js pasted into the dashboard editor alone)
-# the panel is NOT served — / answers 404 and the API/tunnel still work.
+# the panel is served from the copy EMBEDDED in worker.js itself
+# (PANEL_HTML, slim build) instead — the API and tunnel keep working
+# either way. A dashboard paste ignores this file entirely.
 # NOTE: this table MUST stay last in the file — in TOML, everything
 # after a [table] header belongs to that table until the next header,
 # so putting it higher would swallow kv_namespaces / [vars] below it.

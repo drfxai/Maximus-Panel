@@ -2,10 +2,11 @@
  *
  * One Worker URL is panel + API + subscriptions + tunnel: GET / and
  * every other non-API path fall through to env.ASSETS.fetch() (the
- * built dist/ directory, configured in wrangler.toml [assets]).
- * API, subscription, health and tunnel routes always win over assets,
- * and without an ASSETS binding the Worker answers 404 instead of
- * crashing. Offline tests — no wrangler, no network.
+ * built dist/ directory, configured in wrangler.toml [assets]) when
+ * the binding exists; without it (dashboard paste of worker.js alone)
+ * the panel embedded in worker.js itself (PANEL_HTML) is served.
+ * API, subscription, health and tunnel routes always win over the
+ * panel. Offline tests — no wrangler, no network.
  * Run: npm run test:worker   (or npm test, which includes this file)
  */
 import test from "node:test";
@@ -117,11 +118,12 @@ test("unknown asset path returns the assets 404, not a crash", async () => {
   assert.deepEqual(assets.calls, ["/no-such-page"]);
 });
 
-test("no ASSETS binding (dashboard paste of worker.js alone): / answers a clear 404, API still works", async () => {
+test("no ASSETS binding (dashboard paste of worker.js alone): / serves the EMBEDDED panel, API still works", async () => {
   const env = makeEnv(makeKv()); // no ASSETS key at all
   const panel = await handleRequest(req("/"), env);
-  assert.equal(panel.status, 404);
-  assert.match((await panel.json()).error, /panel not hosted on this Worker/);
+  assert.equal(panel.status, 200);
+  assert.match(panel.headers.get("Content-Type"), /text\/html/);
+  assert.match(await panel.text(), /Maximus Panel/);
   const api = await handleRequest(req("/api/users", { headers: authHeaders() }), env);
   assert.equal(api.status, 200);
 });

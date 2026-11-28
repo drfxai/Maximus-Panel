@@ -1,15 +1,15 @@
-# Test Report — Maximus Panel 1.5.0
+# Test Report — Maximus Panel 1.6.1
 
-Date: 2026-11-28 (updated for Worker-served panel; the
+Date: 2026-11-28 (updated for the KV admin token / secret-1101 fix; the
 2026-11-27 audit below is kept). Environment: Node v24.22.1, npm 10.9.4,
 Linux VM. All commands run from the repo root (`npm install` first).
 
 ## Automated tests — all passing
 
 ```bash
-npm run build   # ok — dist/index.html + single-file index.html (~1.8 MB, images embedded)
+npm run build   # ok — dist/index.html + single-file index.html (~1.8 MB, images embedded) + worker/worker.js with embedded panel (326,002 bytes, 88,977 gzipped)
 npm run check   # node --check on src/app.js, src/lib/*.js, scripts/*.mjs, server/connector.mjs — ok
-npm test        # 103 tests, 0 fail (see below)
+npm test        # 110 tests, 0 fail (see below)
 ```
 
 | Suite | Tests | Result |
@@ -23,9 +23,11 @@ npm test        # 103 tests, 0 fail (see below)
 | `worker/tests/worker.test.mjs` | user lifecycle, subscriptions, ProxyIP, admin path | pass |
 | `worker/tests/tunnel.test.mjs` | SHA-224, VLESS/Trojan parsing, mocked WS↔TCP sessions, gating | pass |
 | `worker/tests/servers.test.mjs` (new) | server input validation (credentials → 400), extra links, servers API lifecycle + auth, server subscriptions (ready → server links + REALITY/Hysteria2, pending/missing → 503, never a Worker link) | pass |
-| `worker/tests/assets.test.mjs` (new, 1.5.0) | Static Assets routing: GET / and panel files (/app.js, /styles.css, /lib/core.js, /assets/…) served from `env.ASSETS`; /api/*, /sub/:uuid and /health always win over assets; WebSocket upgrades never serve the panel; unknown asset path returns the assets 404; no ASSETS binding → clear 404 ("panel not hosted on this Worker") while the API still works; non-GET methods never read assets | pass |
+| `worker/tests/assets.test.mjs` (new, 1.5.0; updated 1.6.0) | Static Assets routing: GET / and panel files (/app.js, /styles.css, /lib/core.js, /assets/…) served from `env.ASSETS`; /api/*, /sub/:uuid and /health always win over assets; WebSocket upgrades never serve the panel; unknown asset path returns the assets 404; no ASSETS binding → the EMBEDDED panel is served (200) while the API still works; non-GET methods never read assets | pass |
+| `worker/tests/embed.test.mjs` (new, 1.6.0) | Embedded panel (paste-only deploy): GET / with NO bindings serves the real panel HTML (no base64 photos); /health answers JSON; the default fetch NEVER rejects for any route with no bindings at all (1101 regression — including a WebSocket upgrade without WebSocketPair); non-GET never serves the panel; generated worker.js is 326,002 bytes / 88,977 gzipped, under the 1 MB compressed script limit; the minified embedded panel boots in jsdom (9 sections, stats, language switcher) | pass |
+| `worker/tests/worker.test.mjs` | user lifecycle, subscriptions, ProxyIP, admin path; unknown GET routes serve the embedded panel (single-page fallback), hidden `/api/*` still 404s when ADMIN_PATH is set; **admin token from KV key `admin:token` when no ADMIN_TOKEN secret (env secret wins, wrong token 401, no token anywhere 500)** | pass |
 
-Total: **103 tests, 103 pass, 0 fail** (was 91 before Worker-served panel).
+Total: **110 tests, 110 pass, 0 fail** (was 109 before the KV admin token).
 
 ## Local `wrangler dev` smoke test (1.5.0, 2026-11-28)
 
@@ -68,14 +70,32 @@ locally afterwards.
   no password → clean 500 `password required…` (fails fast, no hang,
   no crash). Killed afterwards; nothing left running.
 
+## Live deploy verification — error 1101 root cause (2026-11-28)
+
+- **Live 1101 root cause, proven by isolation on account
+  `drfxwar@gmail.com`:** a trivial probe Worker (no bindings) → 200;
+  the real `worker.js` with only the KV binding → 200 on `/` and
+  `/health`, 401 on `/api/users` without a token; the **identical
+  bytes** (FNV-1a hash verified after download) with an `ADMIN_TOKEN`
+  `secret_text` binding added → 1101 on every route within seconds
+  (two separate scripts, same result). The fix is the KV admin token:
+  `adminToken()` reads the secret first, else KV key `admin:token`
+  (new test in `worker/tests/worker.test.mjs`). A fresh deploy with
+  the fixed code + KV token is the next step; the wedged scripts
+  (`maximus-panel-worker`, `maximus-panel-file`) are broken by their
+  secret bindings, and `maximus-pine-162` (Hikaru's own script) has
+  the secret bound too — removing it is the way back for that one.
+
 ## What was NOT tested (honest)
 
 - **Real SSH install on a live Ubuntu server:** no live server exists
   in this VM. The dry-run, bridge smoke test and unit tests above are
   the coverage that exists. Before using it on a real box, run
   `--dry-run` first and read the commands.
-- **Live deploy smoke test / real client through the tunnel:** still
-  outstanding (same as before).
+- **Live deploy smoke test / real client through the tunnel:** the
+  fixed code + KV token still needs its live curl check (panel,
+  `/health`, `/api/users` 401/200, `/sub`) and a real-client
+  (v2rayNG/Hiddify) tunnel test.
 
 ## Bugs found and fixed (audit of the 2026-11-27 design export)
 

@@ -73,7 +73,7 @@ Worker 中的第一个 `PROXYIP` > `PANEL_DOMAIN` 变量 > 请求中 Worker 自�
 npm run build     # 先构建 dist/——Worker 将提供该目录的服务
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # 把 id 放入 wrangler.toml
-wrangler secret put ADMIN_TOKEN           # 长随机令牌
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"   # 长随机令牌
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 

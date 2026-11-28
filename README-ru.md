@@ -82,7 +82,7 @@ QUIC не работают); обходной путь — личный серв
 npm run build     # сначала собирает dist/ — Worker обслуживает эту папку
 cd worker
 wrangler kv namespace create MAXIMUS_KV   # id — в wrangler.toml
-wrangler secret put ADMIN_TOKEN           # длинный случайный токен
+wrangler kv:key put --binding=MAXIMUS_KV admin:token "$(openssl rand -hex 32)"   # длинный случайный токен
 wrangler deploy                           # -> https://maximus-panel-worker.<you>.workers.dev
 ```
 
