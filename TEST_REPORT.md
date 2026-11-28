@@ -1,15 +1,15 @@
-# Test Report — Maximus Panel 1.3.0
+# Test Report — Maximus Panel 1.4.0
 
-Date: 2026-11-28 (updated for the SMART personal-server option; the
+Date: 2026-11-28 (updated for multi-language support; the
 2026-11-27 audit below is kept). Environment: Node v24.22.1, npm 10.9.4,
 Linux VM. All commands run from the repo root (`npm install` first).
 
 ## Automated tests — all passing
 
 ```bash
-npm run build   # ok — dist/index.html + single-file index.html (~1.6 MB, images embedded)
+npm run build   # ok — dist/index.html + single-file index.html (~1.8 MB, images embedded)
 npm run check   # node --check on src/app.js, src/lib/*.js, scripts/*.mjs, server/connector.mjs — ok
-npm test        # 84 tests, 0 fail (see below)
+npm test        # 91 tests, 0 fail (see below)
 ```
 
 | Suite | Tests | Result |
@@ -19,11 +19,22 @@ npm test        # 84 tests, 0 fail (see below)
 | `tests/build.test.mjs` | build succeeds, no broken QR CDN, no base64 images, vendored QR generates a real code, every DOM id used by app.js exists, labels point at real controls, CSS braces balanced, `node --check` everywhere | pass |
 | `tests/dom.test.mjs` | jsdom run of the real built panel: boot, navigation (9 sections), add-user, custom dropdown + QR drawing, WARP keypair derivation in-browser, MASQUE JSON, CIDR range, invalid ProxyIP rejection, theme cycle, localStorage persistence across reload, DoH recovery (button re-enables, all 3 resolvers reported), **servers section: add a server, prove the password never reaches localStorage, assign a user to the server, prove the REALITY line appears only after importing a result file with a public key, remove the server and prove the user falls back to the Worker** | pass |
 | `tests/server.test.mjs` (new) | server sanitising (credentials stripped, ports clamped), protocol defaults, node resolution (worker / ready / missing→fallback / pending→degraded), server links (REALITY/Hysteria2 only when enabled), Xray config (inbounds, disabled users omitted, REALITY key placeholder), install script (Ubuntu install, self-signed cert fallback, no credentials), backup server cap (20), advisor tips, connector (X25519 parse, SSH argv, install steps, job validation, dry-run without touching SSH) | pass |
+| `tests/i18n.test.mjs` (new) | all 4 dictionaries have exactly the same 342 keys as English, default language is English with fallback, dir rtl only for fa, language choice persists in localStorage across a fresh module load, numbers format per locale, and the language switcher in the real built panel re-renders text (EN → FA → RU) and flips dir | pass |
 | `worker/tests/worker.test.mjs` | user lifecycle, subscriptions, ProxyIP, admin path | pass |
 | `worker/tests/tunnel.test.mjs` | SHA-224, VLESS/Trojan parsing, mocked WS↔TCP sessions, gating | pass |
 | `worker/tests/servers.test.mjs` (new) | server input validation (credentials → 400), extra links, servers API lifecycle + auth, server subscriptions (ready → server links + REALITY/Hysteria2, pending/missing → 503, never a Worker link) | pass |
 
-Total: **84 tests, 84 pass, 0 fail** (was 65 before this feature).
+Total: **91 tests, 91 pass, 0 fail** (was 84 before multi-language support).
+
+Note (2026-11-28): the i18n work first landed with the build not wiring
+`src/lib/i18n.js` in (the panel booted to an empty toast and every DOM test
+failed) and with `buildAdvice` changed to language-neutral `{ key, names }`
+while two tests still expected Persian titles. Both were caught by `npm
+test`, fixed (build.mjs now inlines `i18n.js` like the other libs; the
+advisor tests assert keys + dictionary rendering), and the suite is green
+again. The first i18n implementation attempt (a delegated agent) stopped
+mid-way with a truncated model response; the work was finished and verified
+locally afterwards.
 
 ## Connector verification beyond unit tests (2026-11-28)
 

@@ -13,7 +13,7 @@ test("build succeeds and produces dist + single-file root index.html", () => {
   execSync("node scripts/build.mjs", { cwd: root, stdio: "pipe" });
   for (const p of [
     "dist/index.html", "dist/styles.css", "dist/app.js",
-    "dist/lib/x25519.js", "dist/lib/core.js", "dist/vendor/qrcode.min.js",
+    "dist/lib/x25519.js", "dist/lib/i18n.js", "dist/lib/core.js", "dist/vendor/qrcode.min.js",
     "dist/assets/colosseum.webp", "dist/assets/helmet.webp", "index.html"
   ]) assert.ok(existsSync(join(root, p)), `missing ${p}`);
 });
@@ -28,6 +28,8 @@ test("no broken QR CDN; base64 images only in the single-file root output", () =
   }
   const rootHtml = read("index.html");
   assert.ok(!rootHtml.includes('src="app.js"'), "root index.html must inline app.js");
+  assert.ok(!rootHtml.includes('src="lib/i18n.js"'), "root index.html must inline i18n.js");
+  assert.ok(rootHtml.includes("MaximusI18n"), "root index.html must contain the i18n dictionaries");
   assert.ok(rootHtml.includes("<style>"), "root index.html must inline the stylesheet");
   assert.ok(rootHtml.includes("data:image/webp;base64"), "root index.html must embed both images");
   assert.ok(Buffer.byteLength(rootHtml, "utf8") < 2_000_000, "root index.html should stay under 2 MB");

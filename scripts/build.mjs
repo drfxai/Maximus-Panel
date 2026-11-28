@@ -31,6 +31,7 @@ function mustNotContain(text, needle, where) {
 const html = read("src/index.html");
 const css = read("src/styles.css");
 const x25519 = read("src/lib/x25519.js");
+const i18n = read("src/lib/i18n.js");
 const core = read("src/lib/core.js");
 const app = read("src/app.js");
 const qr = read("vendor/qrcode.min.js");
@@ -41,7 +42,7 @@ for (const [name, text] of [["src/index.html", html], ["src/app.js", app], ["src
   mustNotContain(text, "data:image/webp;base64", name);
   mustNotContain(text, "cdn.jsdelivr.net/npm/qrcode", name);
 }
-for (const [name, text] of [["x25519.js", x25519], ["core.js", core], ["app.js", app], ["qrcode.min.js", qr]]) {
+for (const [name, text] of [["x25519.js", x25519], ["i18n.js", i18n], ["core.js", core], ["app.js", app], ["qrcode.min.js", qr]]) {
   if (text.includes("</script")) throw new Error(`build: ${name} contains "</script" and cannot be inlined safely`);
 }
 
@@ -68,6 +69,7 @@ writeFileSync(join(dist, "index.html"), distHtml);
 writeFileSync(join(dist, "styles.css"), css);
 writeFileSync(join(dist, "app.js"), app);
 writeFileSync(join(dist, "lib", "x25519.js"), x25519);
+writeFileSync(join(dist, "lib", "i18n.js"), i18n);
 writeFileSync(join(dist, "lib", "core.js"), core);
 writeFileSync(join(dist, "vendor", "qrcode.min.js"), qr);
 writeFileSync(join(dist, "assets", "colosseum.webp"), colosseum.buf);
@@ -78,11 +80,12 @@ const single = html
   .replace('<link rel="stylesheet" href="styles.css" />', `<style>\n${css}\n</style>`)
   .replace('<script src="../vendor/qrcode.min.js"></script>', `<script>\n${qr}\n</script>`)
   .replace('<script src="lib/x25519.js"></script>', `<script>\n${x25519}\n</script>`)
+  .replace('<script src="lib/i18n.js"></script>', `<script>\n${i18n}\n</script>`)
   .replace('<script src="lib/core.js"></script>', `<script>\n${core}\n</script>`)
   .replace('<script src="app.js"></script>', `<script>\n${app}\n</script>`)
   .replace("../assets/colosseum.webp", `data:image/webp;base64,${colosseum.b64}`)
   .replace("../assets/helmet.webp", `data:image/webp;base64,${helmet.b64}`);
-if (single.includes('src="app.js"') || single.includes('href="styles.css"') || single.includes("../assets/")) {
+if (single.includes('src="app.js"') || single.includes('src="lib/i18n.js"') || single.includes('href="styles.css"') || single.includes("../assets/")) {
   throw new Error("build: single-file output still references external src files");
 }
 writeFileSync(join(root, "index.html"), single);

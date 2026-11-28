@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const C = require("../src/lib/core.js");
+const I18n = require("../src/lib/i18n.js");
 
 const cfg = { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "" };
 const user = { id: "c1083a7e-1754-4e6e-9571-8cb0fd301d84", name: "ماکسیموس", proto: "vless", quota: 100, used: 37.5, days: 24, active: true };
@@ -116,14 +117,24 @@ test("backup validation rejects bad files and sanitizes good ones", () => {
 });
 
 test("advisor tips react to state", () => {
+  // buildAdvice is language-neutral since i18n: it returns { key, names }
+  // and the caller renders "advice.<key>.title/.body" from the dictionary.
   const tips = C.buildAdvice({ users: [{ ...user, used: 99, quota: 100 }, { ...user, name: "دوم", days: 2, used: 1 }], warp: null, cfg: { worker: "" }, route: null });
-  const titles = tips.map((t) => t[0]);
-  assert.ok(titles.includes("حجمِ در آستانه‌ی پایان"));
-  assert.ok(titles.includes("اعتبار رو به پایان"));
-  assert.ok(titles.includes("آهنگری بیکار است"));
-  assert.ok(titles.includes("Worker متصل نیست"));
+  const keys = tips.map((t) => t.key);
+  assert.ok(keys.includes("quota"));
+  assert.ok(keys.includes("expiry"));
+  assert.ok(keys.includes("warp"));
+  assert.ok(keys.includes("worker"));
+  // The English (default) titles render from the dictionary; the fa
+  // dictionary keeps the panel's original Persian wording verbatim.
+  assert.equal(I18n.t("advice.quota.title", "en"), "Volume almost exhausted");
+  assert.equal(I18n.t("advice.quota.title", "fa"), "حجمِ در آستانه‌ی پایان");
+  assert.equal(I18n.t("advice.expiry.title", "fa"), "اعتبار رو به پایان");
+  assert.equal(I18n.t("advice.warp.title", "fa"), "آهنگری بیکار است");
+  assert.equal(I18n.t("advice.worker.title", "fa"), "Worker متصل نیست");
   const ok = C.buildAdvice({ users: [user], warp: { mode: "wireguard" }, cfg: { worker: "https://w.workers.dev" }, route: { dns: {} } });
-  assert.deepEqual(ok.map((t) => t[0]), ["لژیون در آماده‌باش کامل"]);
+  assert.deepEqual(ok.map((t) => t.key), ["allGood"]);
+  assert.equal(I18n.t("advice.allGood.title", "fa"), "لژیون در آماده‌باش کامل");
 });
 
 test("computeStats with no users does not divide by zero", () => {

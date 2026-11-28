@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const C = require("../src/lib/core.js");
+const I18n = require("../src/lib/i18n.js");
 const connector = await import("../server/connector.mjs");
 
 let n = 0;
@@ -160,9 +161,13 @@ test("validateBackup: servers are sanitized, credentials dropped, capped at 20",
 
 test("buildAdvice: tips for pending / error / offline servers", () => {
   const tips = C.buildAdvice({ users: [], warp: null, route: null, cfg: { worker: "" }, servers: [{ ...server, status: "pending" }, { ...server, id: uuid(), status: "error", name: "خراب" }] });
-  const text = tips.map((t) => t[0] + " " + t[1]).join(" | ");
-  assert.ok(text.includes("در انتظار نصب"));
-  assert.ok(text.includes("در دسترس نیست"));
+  const keys = tips.map((t) => t.key);
+  assert.ok(keys.includes("serverPending"));
+  assert.ok(keys.includes("serverError"));
+  // Titles render from the dictionary in the current language.
+  assert.ok(I18n.t("advice.serverPending.title", "en").length > 0);
+  assert.equal(I18n.t("advice.serverPending.title", "fa"), "سرور شخصی در انتظار نصب است");
+  assert.equal(I18n.t("advice.serverError.title", "fa"), "سرور شخصی در دسترس نیست");
 });
 
 test("connector: parseXrayX25519, buildSshArgv, buildInstallSteps", () => {

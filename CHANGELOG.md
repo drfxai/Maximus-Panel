@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.4.0 — 2026-11-28 — Multi-language support (English default; fa / ru / zh options)
+
+- Panel UI is now **English by default**, with Persian, Russian and Chinese
+  as options. New `src/lib/i18n.js`: 4 dictionaries, 342 keys each, exactly
+  the same key set in every language (proven by `tests/i18n.test.mjs`).
+  The `fa` dictionary keeps the panel's original Persian wording verbatim.
+  Technical terms (VLESS, Trojan, WARP, X25519, REALITY, Hysteria2, DoH,
+  CIDR, QR, WebSocket, MASQUE, AmneziaWG, WireGuard) stay in English in
+  every language.
+- Language switcher (EN / FA / RU / ZH) in the panel header, liquid-glass
+  style matching the theme toggle; the choice persists in localStorage
+  (`maximus-panel-lang`); `dir` is `rtl` only for Persian, `ltr` for
+  en/ru/zh; `lang` attribute follows. Switching re-renders every visible
+  string immediately, no reload. Numbers format per language locale.
+- `buildAdvice` in `src/lib/core.js` is now language-neutral: it returns
+  `{ key, names }` and the caller renders `advice.<key>.title/.body` from
+  the dictionary — titles/bodies live in one place only (`i18n.js`).
+- `scripts/build.mjs` now inlines `src/lib/i18n.js` into the single-file
+  `index.html` and copies it to `dist/lib/` like the other libs.
+- Docs: `README.md` is now English (default front page); full translations
+  added as `README-fa.md`, `README-ru.md`, `README-zh.md`, all four linked
+  from each other. CHANGELOG and other docs stay in English.
+- Tests: `npm test` now runs **91 tests, all passing** (was 84) — 7 new
+  i18n tests, and the advisor/DOM tests updated to the English default.
+- Untranslated by design: the four demo gladiator names (ماکسیموس و…)
+  are sample user data (proper names), not UI strings; they show as-is in
+  every language until deleted.
+
 ## 1.3.1 — 2026-11-28 — Promotional images on the README
 
 - Three promotional images on the repo front page (`assets/promo-hero.webp`,

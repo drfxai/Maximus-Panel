@@ -1,7 +1,8 @@
 /* Maximus Panel — browser app (classic script, no build-time bundling).
  *
  * Depends on: vendor/qrcode.min.js (qrcode-generator), lib/x25519.js,
- * lib/core.js. Pure logic lives in MaximusCore; X25519 in MaximusX25519.
+ * lib/i18n.js, lib/core.js. Pure logic lives in MaximusCore; X25519 in
+ * MaximusX25519; translations in MaximusI18n (English default).
  * All state that is safe to keep (users, connection settings, routing,
  * lab log) is persisted in localStorage on this device only. A WARP
  * private key is NEVER persisted — it lives only until the page closes.
@@ -10,16 +11,17 @@
   "use strict";
   var C = window.MaximusCore;
   var X = window.MaximusX25519;
-  if (!C || !X) { document.addEventListener("DOMContentLoaded", function () {
+  var I18n = window.MaximusI18n;
+  if (!C || !X || !I18n) { document.addEventListener("DOMContentLoaded", function () {
     var t = document.getElementById("toast");
-    if (t) { t.textContent = "کتابخانه‌های پنل بارگذاری نشدند — صفحه را تازه کن"; t.classList.add("show"); }
+    if (t) { t.textContent = (window.MaximusI18n && window.MaximusI18n.t("toast.libsFailed")) || "Panel libraries failed to load — refresh the page"; t.classList.add("show"); }
   }); return; }
 
   /* ---------------- state ---------------- */
   var PAGES = [
-    ["dash", "داشبورد فرماندهی", "I"], ["sub", "اشتراک", "II"], ["users", "گلادیاتورها", "III"], ["warp", "آهنگری WARP", "IV"],
-    ["connect", "اتصال پنل", "V"], ["lab", "آزمایشگاه شبکه", "VI"], ["route", "مسیریابی و DNS", "VII"], ["secure", "مشاور و امنیت", "VIII"],
-    ["servers", "سرورهای من", "IX"]
+    ["dash", "nav.dash", "I"], ["sub", "nav.sub", "II"], ["users", "nav.users", "III"], ["warp", "nav.warp", "IV"],
+    ["connect", "nav.connect", "V"], ["lab", "nav.lab", "VI"], ["route", "nav.route", "VII"], ["secure", "nav.secure", "VIII"],
+    ["servers", "nav.servers", "IX"]
   ];
   var ICONS = {
     dash: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M3 10l9-6 9 6z"/></svg>',
@@ -36,8 +38,16 @@
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0, v = c === "x" ? r : (r & 0x3 | 0x8); return v.toString(16); });
   }
-  var faNum = C.faNum;
   var esc = C.esc;
+
+  /* ---------------- i18n ----------------
+     English is the default; the stored choice (localStorage key
+     "maximus-panel-lang", owned by MaximusI18n) wins on load.
+     t(key, vars) looks up the current language; fmt(n) formats a
+     number in the current language's locale. */
+  function lang() { return I18n.getLang(); }
+  function t(key, vars) { return I18n.t(key, vars); }
+  function fmt(n) { return C.faNum(n, I18n.localeFor(lang())); }
 
   // Sample legion shown on first run only (before anything is saved).
   var state = {
@@ -118,10 +128,10 @@
   function currentSubUrl(u) { return backend.connected ? backendSubUrl(u) : C.subUrl(state.cfg, u); }
   function renderBackendState() {
     var el = $("backendState"); if (!el) return;
-    if (!backendBase()) { el.textContent = "حالت محلی — بک‌اند تنظیم نشده است"; return; }
-    if (backend.syncing) { el.textContent = "در حال اتصال به بک‌اند…"; return; }
-    if (backend.connected) { el.textContent = "✓ متصل به بک‌اند — کاربران از Worker خوانده می‌شوند"; return; }
-    el.textContent = "✕ بک‌اند در دسترس نیست" + (backend.error ? " — " + backend.error : "") + " — حالت محلی";
+    if (!backendBase()) { el.textContent = t("backend.local"); return; }
+    if (backend.syncing) { el.textContent = t("backend.connecting"); return; }
+    if (backend.connected) { el.textContent = t("backend.connected"); return; }
+    el.textContent = t("backend.unavailable", { error: backend.error ? " — " + backend.error : "" });
   }
   async function backendApi(path, opts) {
     var res = await fetch(backendApiBase() + path, opts || {});
@@ -143,7 +153,7 @@
   }
   async function syncFromBackend(announce) {
     if (!backendBase()) { backend.connected = false; backend.error = null; renderBackendState(); return false; }
-    if (!backendToken) { backend.connected = false; backend.error = "توکن مدیر وارد نشده است"; renderBackendState(); return false; }
+    if (!backendToken) { backend.connected = false; backend.error = t("backend.noToken"); renderBackendState(); return false; }
     backend.syncing = true; renderBackendState();
     try {
       var data = await backendApi("/api/users", { headers: backendHeaders() });
@@ -152,11 +162,11 @@
       backend.connected = true; backend.error = null;
       await syncServersWithBackend();
       renderAll();
-      if (announce) toast("به بک‌اند متصل شد ✓");
+      if (announce) toast(t("toast.backendConnected"));
       return true;
     } catch (e) {
-      backend.connected = false; backend.error = e.message || "خطای اتصال";
-      if (announce) toast("اتصال به بک‌اند نشد: " + backend.error);
+      backend.connected = false; backend.error = e.message || t("backend.genericError");
+      if (announce) toast(t("toast.backendFailed", { error: backend.error }));
       return false;
     } finally { backend.syncing = false; renderBackendState(); }
   }
@@ -178,7 +188,7 @@
     var btn = $("themeToggle");
     if (btn) {
       var eff = effectiveTheme();
-      btn.textContent = (eff === "dark" ? "☀️" : "🌙") + " تم: " + (themeMode === "system" ? "سیستم" : themeMode === "dark" ? "تیره" : "روشن");
+      btn.textContent = (eff === "dark" ? "☀️" : "🌙") + " " + t("theme.prefix") + " " + t("theme." + themeMode);
     }
     try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
   }
@@ -194,13 +204,13 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
   function copyText(txt, msg) {
-    function done() { toast(msg || "کپی شد ✓"); }
+    function done() { toast(msg || t("toast.copied")); }
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function () { fallback(); }); }
     else fallback();
     function fallback() {
       var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); done(); } catch (e) { toast("کپی نشد — دستی انتخابش کن"); }
+      try { document.execCommand("copy"); done(); } catch (e) { toast(t("toast.copyFailed")); }
       document.body.removeChild(ta);
     }
   }
@@ -214,14 +224,20 @@
 
   /* ---------------- navigation ---------------- */
   var nav = $("mainNav");
-  PAGES.forEach(function (p) {
-    var b = document.createElement("button");
-    b.innerHTML = ICONS[p[0]] + "<span>" + p[1] + "</span>" + '<span class="rn">' + p[2] + "</span>";
-    b.setAttribute("data-nav", p[0]);
-    b.addEventListener("click", function () { showPage(p[0]); });
-    nav.appendChild(b);
-  });
+  var currentPage = "dash";
+  function buildNav() {
+    nav.innerHTML = "";
+    PAGES.forEach(function (p) {
+      var b = document.createElement("button");
+      b.innerHTML = ICONS[p[0]] + "<span>" + esc(t(p[1])) + "</span>" + '<span class="rn">' + p[2] + "</span>";
+      b.setAttribute("data-nav", p[0]);
+      if (p[0] === currentPage) b.classList.add("active");
+      b.addEventListener("click", function () { showPage(p[0]); });
+      nav.appendChild(b);
+    });
+  }
   function showPage(key) {
+    currentPage = key;
     document.querySelectorAll("section.page").forEach(function (s) { s.classList.toggle("on", s.getAttribute("data-page") === key); });
     nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-nav") === key); });
     window.scrollTo({ top: 0 });
@@ -233,7 +249,61 @@
   $("themeToggle").addEventListener("click", function () {
     themeMode = themeMode === "system" ? "dark" : themeMode === "dark" ? "light" : "system";
     applyTheme();
-    toast("تم: " + (themeMode === "system" ? "سیستم" : themeMode === "dark" ? "تیره" : "روشن"));
+    toast(t("toast.theme", { mode: t("theme." + themeMode) }));
+  });
+
+  /* ---------------- language ----------------
+     Re-renders every visible string in the new language, in place:
+     static HTML via data-i18n attributes, dynamic views via their
+     render functions. Sets <html lang> and dir (rtl only for fa).
+     The choice persists in localStorage (key owned by MaximusI18n)
+     and defaults to English on first load. */
+  function applyI18n() {
+    var root = document.documentElement;
+    root.setAttribute("lang", lang());
+    root.setAttribute("dir", I18n.dirFor(lang()));
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) { el.innerHTML = t(el.getAttribute("data-i18n-html")); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (el) { el.setAttribute("alt", t(el.getAttribute("data-i18n-alt"))); });
+    document.querySelectorAll("#langSwitch button").forEach(function (b) {
+      var on = b.getAttribute("data-lang") === lang();
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    buildNav();
+    applyTheme();
+    renderCfg();
+    renderAll();
+    renderLabLog();
+    renderAdvice();
+    if (!state.warp) {
+      $("warpOut").textContent = t("warp.empty");
+      $("dashWarpState").textContent = t("dash.warpNone");
+    } else {
+      $("warpOut").textContent = state.warp.conf;
+      $("dashWarpState").textContent = t("warp.lastTunnel", { name: state.warp.name, mode: state.warp.mode });
+      $("dlWarp").textContent = state.warp.format === "json" ? t("warp.dlJson") : t("warp.dlConf");
+    }
+    if (bridgeToken && !bridgeChecked) $("srvBridgeStatus").textContent = t("servers.bridgeTokenRestored");
+    // Custom dropdown buttons carry their label's text as aria-label;
+    // refresh it so screen readers hear the new language.
+    document.querySelectorAll(".dd").forEach(function (wrap) {
+      var sel = wrap.querySelector("select");
+      var btn = wrap.querySelector(".dd-btn");
+      if (!sel || !btn) return;
+      var label = sel.id ? document.querySelector('label[for="' + sel.id + '"]') : null;
+      if (label) btn.setAttribute("aria-label", label.textContent.trim());
+      if (sel._ddSync) sel._ddSync();
+    });
+  }
+  function setLang(l) {
+    I18n.setLang(l);
+    applyI18n();
+  }
+  document.querySelectorAll("#langSwitch button").forEach(function (b) {
+    b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); });
   });
 
   /* ---------------- users ---------------- */
@@ -242,10 +312,10 @@
   // so a user can be assigned to it before the install finishes.
   function nodeOptions(u) {
     var cur = (u && u.node) || "worker";
-    var html = '<option value="worker"' + (cur === "worker" ? " selected" : "") + ">تونل Worker</option>";
+    var html = '<option value="worker"' + (cur === "worker" ? " selected" : "") + ">" + t("users.nodeWorker") + "</option>";
     state.servers.forEach(function (s) {
       var v = "server:" + s.id;
-      html += '<option value="' + v + '"' + (cur === v ? " selected" : "") + ">" + esc(s.name) + (s.status === "ready" ? "" : " (نصب‌نشده)") + "</option>";
+      html += '<option value="' + v + '"' + (cur === v ? " selected" : "") + ">" + esc(s.name) + (s.status === "ready" ? "" : " " + t("servers.notInstalled")) + "</option>";
     });
     return html;
   }
@@ -260,13 +330,13 @@
     var u = state.users[i];
     if (!u) return;
     var resolved = C.resolveNode({ node: node }, state.servers);
-    if (resolved.fallback && resolved.reason === "server-missing") { toast("این سرور دیگر ثبت نیست — مسیر روی تونل Worker ماند"); node = "worker"; }
+    if (resolved.fallback && resolved.reason === "server-missing") { toast(t("toast.serverMissing")); node = "worker"; }
     u.node = node;
     if (backend.connected) {
       backendApi("/api/users/" + encodeURIComponent(u.id), { method: "PATCH", headers: backendHeaders(), body: JSON.stringify({ node: node }) })
-        .then(function () { renderAll(); toast("مسیر «" + u.name + "» عوض شد"); })
-        .catch(function (err) { toast("خطای بک‌اند: " + err.message); renderAll(); });
-    } else { renderAll(); toast("مسیر «" + u.name + "» عوض شد"); }
+        .then(function () { renderAll(); toast(t("toast.nodeChanged", { name: u.name })); })
+        .catch(function (err) { toast(t("toast.backendError", { error: err.message })); renderAll(); });
+    } else { renderAll(); toast(t("toast.nodeChanged", { name: u.name })); }
   }
   function renderUsers() {
     var q = ($("userSearch").value || "").trim();
@@ -279,15 +349,15 @@
       var tr = document.createElement("tr");
       tr.innerHTML =
         '<td class="cell-main"><b>' + esc(u.name) + '</b><br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0, 13) + '…</span></td>' +
-        '<td data-label="پروتکل"><span class="pill ' + (u.proto === "vless" ? "ok" : "warn") + '">' + u.proto.toUpperCase() + "</span></td>" +
-        '<td data-label="مصرف / حجم"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + faNum(u.used) + " از " + faNum(u.quota) + " GB</span></div></td>" +
-        '<td data-label="اعتبار">' + (u.days > 0 ? faNum(u.days) + " روز" : '<span class="pill off">پایان‌یافته</span>') + "</td>" +
-        '<td data-label="وضعیت"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="فعال/غیرفعال کردن ' + esc(u.name) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
-        '<td data-label="مسیر"><select class="nodeSel" data-i="' + i + '" aria-label="مسیر اتصال ' + esc(u.name) + '">' + nodeOptions(u) + "</select></td>" +
-        '<td data-label="عملیات"><div class="acts">' +
-        '<button class="iconbtn" title="کپی لینک کانفیگ" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
-        '<button class="iconbtn" title="مشاهده اشتراک" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
-        '<button class="iconbtn" title="حذف از لژیون" data-act="del" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg></button>' +
+        '<td data-label="' + t("users.th.proto") + '"><span class="pill ' + (u.proto === "vless" ? "ok" : "warn") + '">' + u.proto.toUpperCase() + "</span></td>" +
+        '<td data-label="' + t("users.th.usage") + '"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + t("users.usage", { used: fmt(u.used), quota: fmt(u.quota) }) + "</span></div></td>" +
+        '<td data-label="' + t("users.th.days") + '">' + (u.days > 0 ? t("users.daysLeft", { n: fmt(u.days) }) : '<span class="pill off">' + t("users.expired") + "</span>") + "</td>" +
+        '<td data-label="' + t("users.th.status") + '"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="' + esc(t("users.toggleAria", { name: u.name })) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
+        '<td data-label="' + t("users.th.node") + '"><select class="nodeSel" data-i="' + i + '" aria-label="' + esc(t("users.nodeAria", { name: u.name })) + '">' + nodeOptions(u) + "</select></td>" +
+        '<td data-label="' + t("users.th.ops") + '"><div class="acts">' +
+        '<button class="iconbtn" title="' + esc(t("users.copyTitle")) + '" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(t("users.subTitle")) + '" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
+        '<button class="iconbtn" title="' + esc(t("users.delTitle")) + '" data-act="del" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg></button>' +
         "</div></td>";
       tb.appendChild(tr);
     });
@@ -305,24 +375,24 @@
             var next = !u.active;
             backendApi("/api/users/" + encodeURIComponent(u.id), { method: "PATCH", headers: backendHeaders(), body: JSON.stringify({ enabled: next }) })
               .then(function () { return syncFromBackend(); })
-              .then(function () { toast(next ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); })
-              .catch(function (err) { toast("خطای بک‌اند: " + err.message); });
-          } else { u.active = !u.active; renderAll(); toast(u.active ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); }
+              .then(function () { toast(next ? t("toast.backToField") : t("toast.leftField")); })
+              .catch(function (err) { toast(t("toast.backendError", { error: err.message })); });
+          } else { u.active = !u.active; renderAll(); toast(u.active ? t("toast.backToField") : t("toast.leftField")); }
         }
-        if (act === "copy") { copyText(currentUserLinks(u).vless, "کانفیگ " + u.name + " کپی شد ✓"); }
+        if (act === "copy") { copyText(currentUserLinks(u).vless, t("toast.configCopied", { name: u.name })); }
         if (act === "sub") { state.subUser = i; renderSub(); showPage("sub"); }
         if (act === "del") {
           if (backend.connected) {
             backendApi("/api/users/" + encodeURIComponent(u.id), { method: "DELETE", headers: backendHeaders() })
               .then(function () { return syncFromBackend(); })
-              .then(function () { toast("از لژیون حذف شد"); })
-              .catch(function (err) { toast("خطای بک‌اند: " + err.message); });
+              .then(function () { toast(t("toast.userDeleted")); })
+              .catch(function (err) { toast(t("toast.backendError", { error: err.message })); });
             return;
           }
           state.users.splice(i, 1);
           if (i < state.subUser) state.subUser--;
           if (state.subUser >= state.users.length) state.subUser = Math.max(0, state.users.length - 1);
-          renderAll(); toast("از لژیون حذف شد");
+          renderAll(); toast(t("toast.userDeleted"));
         }
       });
     });
@@ -330,33 +400,33 @@
   }
   function renderStats() {
     var s = C.computeStats(state.users);
-    $("stUsers").textContent = faNum(s.total);
-    $("stActive").textContent = faNum(s.active);
-    $("stTraffic").textContent = faNum(s.used) + " GB";
-    $("stDays").textContent = faNum(s.avgDays);
+    $("stUsers").textContent = fmt(s.total);
+    $("stActive").textContent = fmt(s.active);
+    $("stTraffic").textContent = fmt(s.used) + " GB";
+    $("stDays").textContent = fmt(s.avgDays);
   }
   function renderDashUsers() {
     var box = $("dashUsers");
-    if (!state.users.length) { box.innerHTML = '<p class="empty">هنوز گلادیاتوری فراخوانده نشده است.</p>'; return; }
-    var html = '<div class="tblwrap"><table><thead><tr><th>گلادیاتور</th><th>پروتکل</th><th>مصرف</th><th>وضعیت</th></tr></thead><tbody>';
+    if (!state.users.length) { box.innerHTML = '<p class="empty">' + t("dash.noUsers") + "</p>"; return; }
+    var html = '<div class="tblwrap"><table><thead><tr><th>" + t("dash.th.user") + "</th><th>" + t("dash.th.proto") + "</th><th>" + t("dash.th.usage") + "</th><th>" + t("dash.th.status") + "</th></tr></thead><tbody>';
     state.users.slice(0, 4).forEach(function (u) {
-      html += "<tr><td class='cell-main'><b>" + esc(u.name) + "</b></td><td data-label='پروتکل'>" + u.proto.toUpperCase() +
-        "</td><td data-label='مصرف'>" + faNum(u.used) + " / " + faNum(u.quota) + " GB</td><td data-label='وضعیت'>" +
-        (u.active ? '<span class="pill ok">در میدان</span>' : '<span class="pill off">کنار رفته</span>') + "</td></tr>";
+      html += "<tr><td class='cell-main'><b>" + esc(u.name) + "</b></td><td data-label='" + t("dash.th.proto") + "'>" + u.proto.toUpperCase() +
+        "</td><td data-label='" + t("dash.th.usage") + "'>" + fmt(u.used) + " / " + fmt(u.quota) + " GB</td><td data-label='" + t("dash.th.status") + "'>" +
+        (u.active ? '<span class="pill ok">' + t("dash.inField") + "</span>" : '<span class="pill off">' + t("dash.away") + "</span>") + "</td></tr>";
     });
     box.innerHTML = html + "</tbody></table></div>";
   }
   $("addUserForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var name = $("nuName").value.trim();
-    if (!name) { toast("نام گلادیاتور را وارد کن"); return; }
+    if (!name) { toast(t("toast.enterName")); return; }
     if (backend.connected) {
       var days = Number($("nuDays").value) || 0;
       var expiry = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
       backendApi("/api/users", { method: "POST", headers: backendHeaders(), body: JSON.stringify({ name: name, protocol: $("nuProto").value, quotaGB: Number($("nuQuota").value) || 0, expiry: expiry, node: $("nuNode").value || "worker" }) })
         .then(function () { $("nuName").value = ""; return syncFromBackend(); })
-        .then(function () { toast("گلادیاتور «" + name + "» به میدان آمد ⚔"); })
-        .catch(function (err) { toast("خطای بک‌اند: " + err.message); });
+        .then(function () { toast(t("toast.userJoined", { name: name })); })
+        .catch(function (err) { toast(t("toast.backendError", { error: err.message })); });
       return;
     }
     var nu = C.sanitizeUser({
@@ -369,7 +439,7 @@
     state.users.push(nu);
     state.subUser = state.users.length - 1; // the new gladiator becomes the selected one
     $("nuName").value = "";
-    renderAll(); toast("گلادیاتور «" + name + "» به میدان آمد ⚔");
+    renderAll(); toast(t("toast.userJoined", { name: name }));
   });
   $("userSearch").addEventListener("input", renderUsers);
 
@@ -415,7 +485,7 @@
       var links = C.buildServerLinks(resolved.server, u);
       var extra = [links.reality, links.hysteria2].filter(Boolean).join("\n");
       return {
-        sub: "کانفیگ مستقیم سرور «" + resolved.server.name + "» — لینک اشتراک Worker برای این کاربر نیست" + (resolved.degraded ? " (سرور هنوز آماده نیست؛ تا آماده‌شدن، از همین لینک‌ها استفاده نکن)" : ""),
+        sub: t("sub.serverDirect", { name: resolved.server.name }) + (resolved.degraded ? t("sub.serverNotReady") : ""),
         vless: links.vless, trojan: links.trojan + (extra ? "\n" + extra : ""),
         qrText: links.vless
       };
@@ -431,7 +501,7 @@
       // FIX (was: the previous user's QR stayed on screen with no user).
       box.textContent = "—"; $("vlessLink").textContent = "—"; $("trojanLink").textContent = "—";
       cv.style.display = "none";
-      var fb = $("qrFallback"); fb.hidden = false; fb.textContent = "گلادیاتوری نیست — اول یکی بساز.";
+      var fb = $("qrFallback"); fb.hidden = false; fb.textContent = t("sub.noUser");
       return;
     }
     $("subUserSel").value = String(state.subUser);
@@ -444,31 +514,31 @@
       $("qrFallback").hidden = true; cv.style.display = "";
     } else {
       cv.style.display = "none";
-      var fb2 = $("qrFallback"); fb2.hidden = false; fb2.textContent = "QR در دسترس نیست — از لینک اشتراک استفاده کن.";
+      var fb2 = $("qrFallback"); fb2.hidden = false; fb2.textContent = t("sub.qrFallback");
     }
   }
   $("subUserSel").addEventListener("change", function () { state.subUser = Number(this.value); renderSub(); });
-  $("copySub").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).sub, "لینک اشتراک کپی شد ✓"); });
-  $("copyVless").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).vless, "کانفیگ VLESS کپی شد ✓"); });
-  $("copyTrojan").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).trojan, "کانفیگ Trojan کپی شد ✓"); });
+  $("copySub").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).sub, t("toast.subCopied")); });
+  $("copyVless").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).vless, t("toast.vlessCopied")); });
+  $("copyTrojan").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).trojan, t("toast.trojanCopied")); });
 
   /* ---------------- WARP workshop ---------------- */
   $("genWarp").addEventListener("click", function () {
     var mode = $("warpMode").value, name = $("warpName").value.trim() || "legion-warp", mtu = Number($("warpMtu").value) || 1280;
     var kp;
     try { kp = X.generateKeypair(); }
-    catch (e) { toast("ساخت کلید ممکن نشد — مرورگر به‌روز نیست"); return; }
+    catch (e) { toast(t("toast.keyFailed")); return; }
     var built = C.buildWarpConfig({ mode: mode, name: name, mtu: mtu, privateKeyB64: kp.privateKeyB64, publicKeyB64: kp.publicKeyB64 });
     state.warp = { mode: mode, name: C.sanitizeFilename(name), conf: built.text, format: built.format, filename: built.filename };
     $("warpOut").textContent = built.text;
     $("copyWarp").disabled = false; $("dlWarp").disabled = false;
-    $("dlWarp").textContent = built.format === "json" ? "دانلود .json" : "دانلود .conf";
-    $("dashWarpState").textContent = "آخرین تونل: " + name + " (" + mode + ")";
-    toast("تونل ضرب شد ⚒");
+    $("dlWarp").textContent = built.format === "json" ? t("warp.dlJson") : t("warp.dlConf");
+    $("dashWarpState").textContent = t("warp.lastTunnel", { name: name, mode: mode });
+    toast(t("toast.warpMade"));
   });
-  $("copyWarp").addEventListener("click", function () { if (state.warp) copyText(state.warp.conf, "کانفیگ WARP کپی شد ✓"); });
+  $("copyWarp").addEventListener("click", function () { if (state.warp) copyText(state.warp.conf, t("toast.warpCopied")); });
   $("dlWarp").addEventListener("click", function () {
-    if (state.warp) { download(state.warp.filename, state.warp.conf, state.warp.format === "json" ? "application/json" : "text/plain;charset=utf-8"); toast("فایل کانفیگ دانلود شد"); }
+    if (state.warp) { download(state.warp.filename, state.warp.conf, state.warp.format === "json" ? "application/json" : "text/plain;charset=utf-8"); toast(t("toast.warpDownloaded")); }
   });
 
   /* ---------------- panel connection ---------------- */
@@ -482,7 +552,7 @@
   }
   $("applyCfg").addEventListener("click", function () {
     var d = C.normalizeDomain($("cfgDomain").value);
-    if (!C.isValidDomain(d)) { toast("دامنه معتبر نیست — مثلاً maximus.drfx.online"); return; }
+    if (!C.isValidDomain(d)) { toast(t("toast.domainInvalid")); return; }
     state.cfg.domain = d;
     state.cfg.port = C.clampInt($("cfgPort").value, 1, 65535, 443);
     state.cfg.path = $("cfgPath").value.trim().replace(/^\/+|\/+$/g, "") || "sub";
@@ -490,11 +560,11 @@
     state.cfg.adminPath = $("cfgAdminPath").value.trim().replace(/^\/+|\/+$/g, "").slice(0, 64);
     backendToken = $("cfgBackendToken").value.trim();
     try { localStorage.setItem(BACKEND_TOKEN_KEY, backendToken); } catch (e) {}
-    renderCfg(); renderSub(); save(); toast("طومارها با نشانی تازه صادر شدند ✓");
+    renderCfg(); renderSub(); save(); toast(t("toast.cfgApplied"));
     if (backendBase()) syncFromBackend();
   });
   $("testBackend").addEventListener("click", function () {
-    if (!backendBase()) { toast("اول نشانی Worker را وارد کن"); return; }
+    if (!backendBase()) { toast(t("toast.enterWorker")); return; }
     syncFromBackend(true);
   });
 
@@ -506,23 +576,23 @@
   ];
   function renderLabLog() {
     var box = $("labLog");
-    if (!state.lab.length) { box.innerHTML = '<p class="empty">هنوز آزمونی ثبت نشده است؛ آزمون‌ها فقط با دستور تو آغاز می‌شوند.</p>'; $("exportLab").disabled = true; return; }
-    var html = '<div class="tblwrap"><table><thead><tr><th>آزمون</th><th>هدف</th><th>نتیجه</th><th>زمان</th></tr></thead><tbody>';
+    if (!state.lab.length) { box.innerHTML = '<p class="empty">' + t("lab.empty") + "</p>"; $("exportLab").disabled = true; return; }
+    var html = '<div class="tblwrap"><table><thead><tr><th>" + t("lab.th.test") + "</th><th>" + t("lab.th.target") + "</th><th>" + t("lab.th.result") + "</th><th>" + t("lab.th.when") + "</th></tr></thead><tbody>';
     state.lab.slice().reverse().forEach(function (r) {
-      html += "<tr><td class='cell-main'><b>" + esc(r.test) + "</b></td><td data-label='هدف'><span class='mono ltr' style='font-size:12.5px'>" + esc(r.target) + "</span></td><td data-label='نتیجه'>" + esc(r.result) + "</td><td data-label='زمان'>" + esc(r.when) + "</td></tr>";
+      html += "<tr><td class='cell-main'><b>" + esc(r.test) + "</b></td><td data-label='" + t("lab.th.target") + "'><span class='mono ltr' style='font-size:12.5px'>" + esc(r.target) + "</span></td><td data-label='" + t("lab.th.result") + "'>" + esc(r.result) + "</td><td data-label='" + t("lab.th.when") + "'>" + esc(r.when) + "</td></tr>";
     });
     box.innerHTML = html + "</tbody></table></div>";
     $("exportLab").disabled = false;
     save();
   }
   function logLab(test, target, result) {
-    state.lab.push({ test: test, target: target, result: result, when: new Date().toLocaleTimeString("fa-IR") });
+    state.lab.push({ test: test, target: target, result: result, when: new Date().toLocaleTimeString(I18n.localeFor(lang())) });
     if (state.lab.length > 200) state.lab = state.lab.slice(-200);
     renderLabLog();
   }
   $("runDoh").addEventListener("click", function () {
     var name = $("dohName").value.trim() || "cloudflare.com";
-    var btn = this; btn.disabled = true; btn.textContent = "در حال آزمون…";
+    var btn = this; btn.disabled = true; btn.textContent = t("lab.runDohBusy");
     var box = $("dohResults"); box.innerHTML = "";
     var jobs = RESOLVERS.map(function (r) {
       var url = r[1] + "?name=" + encodeURIComponent(name) + "&type=A";
@@ -541,33 +611,33 @@
     Promise.all(jobs).then(function (results) {
       var html = "";
       results.forEach(function (r) {
-        html += '<p style="margin:0 0 6px">' + (r.ok ? '<span class="pill ok">پاسخ داد</span>' : '<span class="pill off">بی‌پاسخ</span>') +
-          " <b>" + r.name + "</b> " + (r.ok ? '<span class="hint">' + faNum(r.ms) + " ms · " + faNum(r.ans) + " رکورد A</span>" : '<span class="hint">خطای شبکه یا CORS</span>') + "</p>";
-        logLab("DoH · " + r.name, name, r.ok ? (r.ms + "ms · " + r.ans + " A") : "بی‌پاسخ");
+        html += '<p style="margin:0 0 6px">' + (r.ok ? '<span class="pill ok">' + t("lab.answered") + "</span>" : '<span class="pill off">' + t("lab.noAnswer") + "</span>") +
+          " <b>" + r.name + "</b> " + (r.ok ? '<span class="hint">' + t("lab.records", { ms: fmt(r.ms), n: fmt(r.ans) }) + "</span>" : '<span class="hint">' + t("lab.netError") + "</span>") + "</p>";
+        logLab("DoH · " + r.name, name, r.ok ? (r.ms + "ms · " + r.ans + " A") : t("lab.noAnswer"));
       });
       box.innerHTML = html;
-    }).finally(function () { btn.disabled = false; btn.textContent = "آغاز آزمون"; });
+    }).finally(function () { btn.disabled = false; btn.textContent = t("lab.runDoh"); });
   });
   $("runCidr").addEventListener("click", function () {
     var raw = $("cidrIn").value.trim();
     var parsed = C.parseCidr(raw);
     var box = $("cidrResults");
-    if (parsed.error === "format") { box.innerHTML = '<p><span class="pill off">فرمت نادرست</span> <span class="hint">مثال: 104.16.0.0/13</span></p>'; return; }
-    if (parsed.error === "ip") { box.innerHTML = '<p><span class="pill off">IP نامعتبر</span> <span class="hint">هر بخش باید بین ۰ تا ۲۵۵ باشد</span></p>'; return; }
-    if (parsed.error === "prefix") { box.innerHTML = '<p><span class="pill off">پیشوند نامعتبر</span> <span class="hint">بین /۸ تا /۳۰</span></p>'; return; }
+    if (parsed.error === "format") { box.innerHTML = '<p><span class="pill off">' + t("lab.cidrFormat") + '</span> <span class="hint">' + t("lab.cidrFormatHint") + "</span></p>"; return; }
+    if (parsed.error === "ip") { box.innerHTML = '<p><span class="pill off">' + t("lab.cidrIp") + '</span> <span class="hint">' + t("lab.cidrIpHint") + "</span></p>"; return; }
+    if (parsed.error === "prefix") { box.innerHTML = '<p><span class="pill off">' + t("lab.cidrPrefix") + '</span> <span class="hint">' + t("lab.cidrPrefixHint") + "</span></p>"; return; }
     var count = C.clampInt($("cidrCount").value, 1, 64, 8);
     var ips = C.sampleCidr(parsed, count);
     box.innerHTML = '<div class="linkbox">' + ips.join("\n") + "</div>" +
-      '<div class="row" style="margin-top:10px; align-items:center"><button class="btn small" id="copyIps">کپی IPها</button><span class="hint">از بازه‌ی ' + esc(raw) + " · " + faNum(parsed.size) + " آدرس</span></div>";
-    $("copyIps").addEventListener("click", function () { copyText(ips.join("\n"), "IPها کپی شدند ✓"); });
-    logLab("نمونه‌گیری CIDR", raw, count + " IP نمونه");
+      '<div class="row" style="margin-top:10px; align-items:center"><button class="btn small" id="copyIps">' + t("lab.copyIps") + '</button><span class="hint">' + t("lab.cidrFrom", { range: esc(raw), size: fmt(parsed.size) }) + "</span></div>";
+    $("copyIps").addEventListener("click", function () { copyText(ips.join("\n"), t("toast.ipsCopied")); });
+    logLab(t("lab.cidrLogTest"), raw, t("lab.cidrLogResult", { n: count }));
   });
   $("exportLab").addEventListener("click", function () {
     download("maximus-lab-results.json", JSON.stringify(state.lab, null, 2), "application/json");
-    toast("خروجی JSON دانلود شد");
+    toast(t("toast.labExported"));
   });
   $("clearLab").addEventListener("click", function () {
-    state.lab = []; renderLabLog(); toast("دفتر آزمایشگاه پاک شد");
+    state.lab = []; renderLabLog(); toast(t("toast.labCleared"));
   });
 
   /* ---------------- routing ---------------- */
@@ -576,19 +646,22 @@
       dns: $("dnsSel").value, proxyIp: $("proxyIp").value,
       chainText: $("chainIn").value, baseUrl: C.baseUrl(state.cfg)
     });
-    if (built.error === "proxyIp") { toast("ProxyIP معتبر نیست — یک IPv4 مثل 104.16.85.20 وارد کن"); return state.route; }
+    if (built.error === "proxyIp") { toast(t("toast.proxyInvalid")); return state.route; }
     state.route = built;
     $("routeOut").textContent = JSON.stringify(state.route, null, 2);
     return state.route;
   }
-  $("buildRoute").addEventListener("click", function () { buildRoute(); save(); toast("سند مسیریابی ساخته شد ✓"); });
-  $("copyRoute").addEventListener("click", function () { copyText(JSON.stringify(buildRoute(), null, 2), "سند مسیریابی کپی شد ✓"); });
-  $("tgProxy").addEventListener("click", function () { $("tgHint").hidden = false; copyText(C.baseUrl(state.cfg) + "/tg", "نشانی پروکسی تلگرام کپی شد ✓"); });
+  $("buildRoute").addEventListener("click", function () { buildRoute(); save(); toast(t("toast.routeBuilt")); });
+  $("copyRoute").addEventListener("click", function () { copyText(JSON.stringify(buildRoute(), null, 2), t("toast.routeCopied")); });
+  $("tgProxy").addEventListener("click", function () { $("tgHint").hidden = false; copyText(C.baseUrl(state.cfg) + "/tg", t("toast.tgCopied")); });
 
   /* ---------------- advisor & backup ---------------- */
   function renderAdvice() {
     var tips = C.buildAdvice(state);
-    $("advice").innerHTML = tips.map(function (t) { return '<div class="verdict"><b>' + esc(t[0]) + "</b><p>" + esc(t[1]) + "</p></div>"; }).join("");
+    $("advice").innerHTML = tips.map(function (tip) {
+      var names = tip.names.join(t("list.sep"));
+      return '<div class="verdict"><b>' + esc(t("advice." + tip.key + ".title")) + "</b><p>" + esc(t("advice." + tip.key + ".body", { names: names })) + "</p></div>";
+    }).join("");
   }
   $("reAdvice").addEventListener("click", renderAdvice);
   $("dlBackup").addEventListener("click", function () {
@@ -601,7 +674,7 @@
       warp: state.warp ? { mode: state.warp.mode, name: state.warp.name } : null // keys are never backed up
     };
     download("maximus-backup.json", JSON.stringify(data, null, 2), "application/json");
-    toast("پشتیبان خزانه دانلود شد");
+    toast(t("toast.backupDownloaded"));
   });
   $("upBackup").addEventListener("change", function () {
     var f = this.files[0]; if (!f) return;
@@ -613,9 +686,9 @@
         state.users = d.users; state.cfg = d.cfg; state.route = d.route; state.lab = d.lab || [];
         state.servers = d.servers || [];
         state.subUser = 0; state.warp = null; // keys are never restored from a file
-        $("warpOut").textContent = "; هنوز تونلی ضرب نشده است.\n; شیوه را برگزین و «ضرب کن» را بزن.";
+        $("warpOut").textContent = t("warp.empty");
         $("copyWarp").disabled = true; $("dlWarp").disabled = true;
-        $("dashWarpState").textContent = "تونلی ساخته نشده — از آهنگری WARP بساز";
+        $("dashWarpState").textContent = t("dash.warpNone");
         renderCfg();
         // FIX (was: buildRoute() overwrote the restored route with the
         // form's old values, because the form was never filled from backup).
@@ -625,8 +698,8 @@
           $("chainIn").value = (d.route.chainProxy || []).join("\n");
         }
         renderAll(); renderLabLog(); buildRoute(); save();
-        toast("پشتیبان بازیابی شد ✓");
-      } catch (e) { toast("این فایل، پشتیبان معتبر ماکسیموس نیست"); }
+        toast(t("toast.backupRestored"));
+      } catch (e) { toast(t("toast.backupInvalid")); }
     };
     rd.readAsText(f); this.value = "";
   });
@@ -646,6 +719,7 @@
   var pendingServerPassword = "";
   var BRIDGE_TOKEN_KEY = "maximus-panel-bridge-token";
   var bridgeToken = "";
+  var bridgeChecked = false; // true once "Check bridge" has run (any result)
   try { bridgeToken = sessionStorage.getItem(BRIDGE_TOKEN_KEY) || ""; } catch (e) {}
   function bridgeBase() { return ($("srvBridgeUrl").value || "").trim().replace(/\/+$/, ""); }
   function bridgeHeaders() { return { "Content-Type": "application/json", "X-Maximus-Token": bridgeToken }; }
@@ -673,25 +747,25 @@
     var box = $("srvList");
     $("srvEmpty").hidden = state.servers.length > 0;
     if (!state.servers.length) { box.innerHTML = ""; return; }
-    var html = '<div class="tblwrap"><table><thead><tr><th>سرور</th><th>آدرس</th><th>پروتکل‌ها</th><th>وضعیت</th><th>کاربران</th><th>عملیات</th></tr></thead><tbody>';
+    var html = '<div class="tblwrap"><table><thead><tr><th>" + t("servers.th.server") + "</th><th>" + t("servers.th.address") + "</th><th>" + t("servers.th.protos") + "</th><th>" + t("servers.th.status") + "</th><th>" + t("servers.th.users") + "</th><th>" + t("servers.th.ops") + "</th></tr></thead><tbody>';
     state.servers.forEach(function (s) {
       var usersHere = state.users.filter(function (u) { return u.node === "server:" + s.id; }).length;
       var protos = ["VLESS", "Trojan"];
       if (s.protocols.reality) protos.push("REALITY");
       if (s.protocols.hysteria2) protos.push("Hysteria2");
-      var pill = s.status === "ready" ? '<span class="pill ok">آماده</span>' :
-        s.status === "installing" ? '<span class="pill warn">در حال نصب…</span>' :
-        s.status === "error" ? '<span class="pill off">خطا</span>' :
-        s.status === "offline" ? '<span class="pill off">آفلاین</span>' : '<span class="pill warn">در انتظار نصب</span>';
-      html += "<tr><td class='cell-main'><b>" + esc(s.name) + "</b><br><span class='hint'>" + esc(s.username) + " · SSH :" + s.sshPort + " · " + (s.auth === "key" ? "کلید SSH" : "رمز (ذخیره نشده)") + "</span></td>" +
-        "<td data-label='آدرس'><span class='mono ltr' style='font-size:12.5px'>" + esc(s.host) + ":" + s.port + "</span></td>" +
-        "<td data-label='پروتکل‌ها'>" + protos.join(" · ") + "</td>" +
-        "<td data-label='وضعیت'>" + pill + (s.xrayVersion ? "<br><span class='hint'>" + esc(s.xrayVersion) + "</span>" : "") + "</td>" +
-        "<td data-label='کاربران'>" + faNum(usersHere) + "</td>" +
-        "<td data-label='عملیات'><div class='acts'>" +
-        '<button class="btn small" data-srv-act="install" data-srv="' + s.id + '">نصب / بررسی</button>' +
-        '<button class="btn small ghost" data-srv-act="job" data-srv="' + s.id + '">دانلود job</button>' +
-        '<button class="btn small ghost" data-srv-act="del" data-srv="' + s.id + '">حذف</button>' +
+      var pill = s.status === "ready" ? '<span class="pill ok">' + t("servers.status.ready") + "</span>" :
+        s.status === "installing" ? '<span class="pill warn">' + t("servers.status.installing") + "</span>" :
+        s.status === "error" ? '<span class="pill off">' + t("servers.status.error") + "</span>" :
+        s.status === "offline" ? '<span class="pill off">' + t("servers.status.offline") + "</span>" : '<span class="pill warn">' + t("servers.status.pending") + "</span>";
+      html += "<tr><td class='cell-main'><b>" + esc(s.name) + "</b><br><span class='hint'>" + esc(s.username) + " · SSH :" + s.sshPort + " · " + (s.auth === "key" ? t("servers.authKey") : t("servers.authPass")) + "</span></td>" +
+        "<td data-label='" + t("servers.th.address") + "'><span class='mono ltr' style='font-size:12.5px'>" + esc(s.host) + ":" + s.port + "</span></td>" +
+        "<td data-label='" + t("servers.th.protos") + "'>" + protos.join(" · ") + "</td>" +
+        "<td data-label='" + t("servers.th.status") + "'>" + pill + (s.xrayVersion ? "<br><span class='hint'>" + esc(s.xrayVersion) + "</span>" : "") + "</td>" +
+        "<td data-label='" + t("servers.th.users") + "'>" + fmt(usersHere) + "</td>" +
+        "<td data-label='" + t("servers.th.ops") + "'><div class='acts'>" +
+        '<button class="btn small" data-srv-act="install" data-srv="' + s.id + '">" + t("servers.install") + "</button>' +
+        '<button class="btn small ghost" data-srv-act="job" data-srv="' + s.id + '">" + t("servers.jobBtn") + "</button>' +
+        '<button class="btn small ghost" data-srv-act="del" data-srv="' + s.id + '">" + t("servers.del") + "</button>' +
         "</div></td></tr>";
     });
     box.innerHTML = html + "</tbody></table></div>";
@@ -700,7 +774,7 @@
         var id = b.getAttribute("data-srv"), act = b.getAttribute("data-srv-act");
         var srv = state.servers.filter(function (s) { return s.id === id; })[0];
         if (!srv) return;
-        if (act === "job") { download("maximus-server-job.json", JSON.stringify(serverJobFor(srv), null, 2), "application/json"); toast("فایل شغل دانلود شد — رمز را فقط موقع اجرا وارد کن"); }
+        if (act === "job") { download("maximus-server-job.json", JSON.stringify(serverJobFor(srv), null, 2), "application/json"); toast(t("toast.jobDownloaded")); }
         if (act === "del") { removeServer(srv); }
         if (act === "install") { installServer(srv); }
       });
@@ -713,12 +787,12 @@
     if (backend.connected) {
       backendApi("/api/servers/" + encodeURIComponent(srv.id), { method: "DELETE", headers: backendHeaders() }).catch(function () {});
     }
-    renderAll(); renderServers(); toast("سرور «" + srv.name + "» حذف شد — کاربرانش به تونل Worker برگشتند");
+    renderAll(); renderServers(); toast(t("toast.serverDeleted", { name: srv.name }));
   }
   async function installServer(srv) {
     if (!bridgeBase()) {
-      $("srvFormHint").textContent = "پل اتصال‌دهنده تنظیم نشده است — فایل شغل را دانلود کن و connector را یک بار روی کامپیوتر خودت اجرا کن، بعد نتیجه را وارد کن.";
-      toast("پل تنظیم نشده — از نصب دستی استفاده کن");
+      $("srvFormHint").textContent = t("servers.bridgeMissing");
+      toast(t("toast.noBridge"));
       return;
     }
     srv.status = "installing"; renderServers();
@@ -731,15 +805,15 @@
       srv.xrayVersion = result.xrayVersion || srv.xrayVersion || "";
       if (result.realityKeys) {
         srv.realityPublicKey = result.realityKeys.publicKey;
-        $("srvFormHint").textContent = "نصب کامل شد ✓ کلید خصوصی REALITY را همین حالا از خروجی اتصال‌دهنده ذخیره کن — در پنل ذخیره نمی‌شود.";
+        $("srvFormHint").textContent = t("servers.installDone");
       }
       pendingServerPassword = "";
       renderAll(); renderServers();
-      toast("سرور «" + srv.name + "» آماده شد ✓");
+      toast(t("toast.serverReady", { name: srv.name }));
       syncServerToBackend(srv);
     } catch (e) {
       srv.status = "error"; renderServers();
-      toast("نصب سرور نشد: " + (e.message || "خطای پل"));
+      toast(t("toast.installFailed", { error: e.message || t("servers.bridgeErrorDefault") }));
     }
   }
   async function syncServerToBackend(srv) {
@@ -769,13 +843,13 @@
   $("addServerForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var host = C.normalizeDomain($("srvHost").value);
-    if (!C.isValidDomain(host)) { toast("آدرس سرور معتبر نیست — دامنه یا IPv4 وارد کن"); return; }
+    if (!C.isValidDomain(host)) { toast(t("toast.serverHostInvalid")); return; }
     var username = $("srvUser").value.trim();
-    if (!/^[a-z_][a-z0-9_-]{0,31}$/i.test(username)) { toast("نام کاربری SSH معتبر نیست"); return; }
+    if (!/^[a-z_][a-z0-9_-]{0,31}$/i.test(username)) { toast(t("toast.sshUserInvalid")); return; }
     var auth = $("srvAuth").value;
     var password = $("srvPassword").value;
-    if (auth === "password" && !password) { toast("رمز SSH را وارد کن — فقط برای همین نشست، ذخیره نمی‌شود"); return; }
-    if (auth === "key" && !password) { toast("مسیر کلید خصوصی SSH را وارد کن (مثلاً ~/.ssh/id_ed25519)"); return; }
+    if (auth === "password" && !password) { toast(t("toast.enterSshPass")); return; }
+    if (auth === "key" && !password) { toast(t("toast.enterKeyPath")); return; }
     var draft = C.sanitizeServer({
       id: uuid(), name: $("srvName").value.trim(), host: host,
       port: Number($("srvPort").value), sshPort: Number($("srvSshPort").value),
@@ -783,43 +857,44 @@
       protocols: { vless: true, trojan: true, reality: $("srvReality").checked, hysteria2: $("srvHysteria").checked },
       hysteriaPort: 8443
     }, uuid);
-    if (!draft) { toast("اطلاعات سرور کامل نیست"); return; }
+    if (!draft) { toast(t("toast.serverIncomplete")); return; }
     // The credential lives ONLY in this variable, in memory, until the
     // one bridge install below — it is never saved or backed up.
     pendingServerPassword = auth === "password" ? password : "";
     draft._keyPath = auth === "key" ? password : undefined;
     state.servers.push(draft);
     $("srvPassword").value = "";
-    $("srvFormHint").textContent = "سرور «" + draft.name + "» ثبت شد (در انتظار نصب). " +
-      (bridgeBase() ? "در حال تلاش برای نصب خودکار از طریق پل…" : "فایل شغل را دانلود کن و connector را یک بار روی کامپیوتر خودت اجرا کن.");
+    $("srvFormHint").textContent = t("servers.registered", { name: draft.name }) +
+      (bridgeBase() ? t("servers.registeredBridge") : t("servers.registeredManual"));
     renderAll(); renderServers(); renderNodeOptions();
     if (bridgeBase()) installServer(draft);
   });
   $("srvCheckBridge").addEventListener("click", async function () {
     bridgeToken = $("srvBridgeToken").value.trim();
     try { sessionStorage.setItem(BRIDGE_TOKEN_KEY, bridgeToken); } catch (e) {}
-    if (!bridgeBase()) { $("srvBridgeStatus").textContent = "نشانی پل وارد نشده است"; return; }
-    $("srvBridgeStatus").textContent = "در حال بررسی…";
+    if (!bridgeBase()) { $("srvBridgeStatus").textContent = t("servers.bridgeNoUrl"); return; }
+    $("srvBridgeStatus").textContent = t("servers.bridgeChecking");
     try {
       await bridgeFetch("/health", {}, 5000);
-      $("srvBridgeStatus").textContent = "✓ پل در دسترس است — نصب از داخل پنل انجام می‌شود";
-      toast("پل اتصال‌دهنده در دسترس است ✓");
+      $("srvBridgeStatus").textContent = t("servers.bridgeOkStatus");
+      toast(t("toast.bridgeOk"));
     } catch (e) {
-      $("srvBridgeStatus").textContent = "✕ پل در دسترس نیست — " + (e.message || "خطا") + ". مطمئن شو connector با --serve در حال اجراست.";
+      $("srvBridgeStatus").textContent = t("servers.bridgeFail", { error: e.message || t("servers.bridgeErrorDefault") });
     }
+    bridgeChecked = true;
   });
   $("srvDownloadJob").addEventListener("click", function () {
     var srv = state.servers.filter(function (s) { return s.status === "pending" || s.status === "error"; })[0] || state.servers[0];
-    if (!srv) { toast("اول یک سرور ثبت کن"); return; }
+    if (!srv) { toast(t("toast.noServerYet")); return; }
     download("maximus-server-job.json", JSON.stringify(serverJobFor(srv), null, 2), "application/json");
-    toast("فایل شغل دانلود شد — رمز را فقط موقع اجرا وارد کن");
+    toast(t("toast.jobDownloaded"));
   });
   $("srvDownloadScript").addEventListener("click", function () {
     var srv = state.servers.filter(function (s) { return s.status === "pending" || s.status === "error"; })[0] || state.servers[0];
-    if (!srv) { toast("اول یک سرور ثبت کن"); return; }
+    if (!srv) { toast(t("toast.noServerYet")); return; }
     var users = state.users.filter(function (u) { return u.node === "server:" + srv.id; });
     download("maximus-install-" + srv.id.slice(0, 8) + ".sh", C.buildServerInstallScript(srv, C.buildXrayServerConfig(srv, users)), "text/x-shellscript");
-    toast("اسکریپت نصب دانلود شد");
+    toast(t("toast.scriptDownloaded"));
   });
   $("srvImportFile").addEventListener("change", function () {
     var f = this.files[0]; if (!f) return;
@@ -830,22 +905,24 @@
         var srv = C.sanitizeServer(d.server || d, uuid);
         if (!srv) throw new Error("bad");
         if (d.realityPrivateKey) {
-          $("srvFormHint").textContent = "⚠ کلید خصوصی REALITY در فایل نتیجه بود — آن را همین حالا در جای امنی ذخیره کن و فایل را حذف کن. این کلید در پنل ذخیره نمی‌شود.";
+          $("srvFormHint").textContent = t("servers.realityKeyWarn");
         }
         var existing = state.servers.filter(function (s) { return s.id === srv.id; })[0];
         if (existing) { var keep = existing.status; Object.assign(existing, srv); existing.status = srv.status === "pending" ? keep : srv.status; }
         else state.servers.push(srv);
         renderAll(); renderServers(); renderNodeOptions();
         syncServerToBackend(srv);
-        toast("سرور «" + srv.name + "» وارد شد ✓");
-      } catch (e) { toast("این فایل، نتیجه‌ی معتبر نصب سرور نیست"); }
+        toast(t("toast.serverImported", { name: srv.name }));
+      } catch (e) { toast(t("toast.importInvalid")); }
     };
     rd.readAsText(f); this.value = "";
   });
 
   /* ---------------- custom glass dropdowns ----------------
-     منوی بازشونده‌ی سفارشیِ هم‌تم با پنل (لیکوید گلس، آبی کهکشانی) روی سلکت بومی سوار می‌شود؛
-     خود سلکت پنهان در DOM می‌ماند تا همه‌ی منطق قبلی (مقدار، رویداد change، پر شدن پویای گزینه‌ها) دست‌نخورده کار کند. */
+     A custom dropdown in the panel's own style (liquid glass,
+     galactic blue) layered over the native <select>; the select stays
+     hidden in the DOM so all existing logic (value, change events,
+     dynamically filled options) keeps working untouched. */
   var openDDClose = null;
   function enhanceSelect(sel) {
     if (sel.getAttribute("data-dd")) return;
@@ -940,7 +1017,7 @@
   /* ---------------- init ---------------- */
   document.querySelectorAll("select").forEach(enhanceSelect);
   function renderAll() { renderUsers(); renderSub(); renderServers(); renderNodeOptions(); save(); }
-  applyTheme();
+  applyI18n();
   renderCfg();
   // Restore the saved routing form before buildRoute() regenerates it,
   // otherwise the defaults would overwrite the stored route on every load.
@@ -950,7 +1027,7 @@
     $("chainIn").value = (stored.route.chainProxy || []).join("\n");
   }
   renderAll(); renderLabLog(); buildRoute(); renderAdvice();
-  if (bridgeToken) { $("srvBridgeToken").value = bridgeToken; $("srvBridgeStatus").textContent = "توکن پل از نشست قبل برگردانده شد — «بررسی پل» را بزن"; }
+  if (bridgeToken) { $("srvBridgeToken").value = bridgeToken; $("srvBridgeStatus").textContent = t("servers.bridgeTokenRestored"); }
   if (backendBase()) syncFromBackend(); // reconnect silently when a Worker is configured
   document.querySelectorAll("select").forEach(function (s) { if (s._ddSync) s._ddSync(); });
   showPage("dash");

@@ -20,8 +20,11 @@
     if (n > max) return max;
     return n;
   }
-  function faNum(n) {
-    return Number(n).toLocaleString("fa-IR");
+  /* Locale-aware number formatting. `locale` is a BCP 47 locale such
+   * as "en-US" (the default) or "fa-IR"; the caller (app.js) passes
+   * MaximusI18n.localeFor(currentLang). */
+  function faNum(n, locale) {
+    return Number(n).toLocaleString(locale || "en-US");
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -404,19 +407,23 @@
     return { format: "conf", filename: name + ".conf", text: conf };
   }
 
-  /* ---------- advisor ---------- */
+  /* Advisor tips, language-neutral: each tip is { key, names } and
+   * the caller renders it with the i18n dictionary
+   * ("advice.<key>.title" / "advice.<key>.body", names joined with
+   * the language's list separator). Titles/bodies therefore live in
+   * one place only (src/lib/i18n.js), never here. */
   function buildAdvice(state) {
     var tips = [];
     var full = state.users.filter(function (u) { return u.quota && u.used / u.quota >= 0.95; });
     var dying = state.users.filter(function (u) { return u.days > 0 && u.days <= 5; });
-    if (full.length) tips.push(["حجمِ در آستانه‌ی پایان", full.map(function (u) { return u.name; }).join("، ") + " به سقف حجم رسیده‌اند؛ پیش از قطع شدن، سهمیه را تمدید کن."]);
-    if (dying.length) tips.push(["اعتبار رو به پایان", dying.map(function (u) { return u.name; }).join("، ") + " کمتر از ۵ روز اعتبار دارند؛ طومار تازه صادر کن."]);
-    if (!state.warp) tips.push(["آهنگری بیکار است", "هنوز هیچ تونل WARP ضرب نشده؛ برای مسیر پشتیبان، یک کانفیگ WireGuard بساز و نگه دار."]);
-    if ((state.servers || []).some(function (s) { return s.status === "pending" || s.status === "installing"; })) tips.push(["سرور شخصی در انتظار نصب است", "یک سرور در بخش «سرورهای من» هنوز نصب نشده؛ اتصال‌دهنده را یک بار روی کامپیوتر خودت اجرا کن تا نصب کامل شود."]);
-    if ((state.servers || []).some(function (s) { return s.status === "error" || s.status === "offline"; })) tips.push(["سرور شخصی در دسترس نیست", "وضعیت یک سرور «خطا» یا «آفلاین» است؛ کاربران روی آن سرور فعلاً به تونل Worker برمی‌گردند."]);
-    if (!state.cfg.worker) tips.push(["Worker متصل نیست", "نشانی Worker در بخش اتصال پنل خالی است؛ تا وقتی واردش نکنی، ثبت رسمی حساب WARP و به‌روزرسانی داخل پنل در دسترس نیست."]);
-    if (!state.route) tips.push(["سند مسیریابی ساخته نشده", "در بخش مسیریابی، DNS و ProxyIP را تعیین و سند را بساز تا کانفیگ‌ها یکدست بمانند."]);
-    if (!tips.length) tips.push(["لژیون در آماده‌باش کامل", "همه‌چیز مرتب است: حجم‌ها سالم، تونل WARP آماده و مسیریابی تنظیم شده. قدرت و افتخار!"]);
+    if (full.length) tips.push({ key: "quota", names: full.map(function (u) { return u.name; }) });
+    if (dying.length) tips.push({ key: "expiry", names: dying.map(function (u) { return u.name; }) });
+    if (!state.warp) tips.push({ key: "warp", names: [] });
+    if ((state.servers || []).some(function (s) { return s.status === "pending" || s.status === "installing"; })) tips.push({ key: "serverPending", names: [] });
+    if ((state.servers || []).some(function (s) { return s.status === "error" || s.status === "offline"; })) tips.push({ key: "serverError", names: [] });
+    if (!state.cfg.worker) tips.push({ key: "worker", names: [] });
+    if (!state.route) tips.push({ key: "route", names: [] });
+    if (!tips.length) tips.push({ key: "allGood", names: [] });
     return tips;
   }
 

@@ -55,7 +55,7 @@ test("panel boots: 9 sections, stats, no boot errors", async () => {
   assert.equal(document.querySelectorAll("#mainNav button").length, 9);
   assert.equal(document.title, "Maximus Panel");
   assert.ok(document.querySelector('section.page[data-page="dash"]').classList.contains("on"));
-  assert.equal(document.getElementById("stUsers").textContent.trim(), "۴");
+  assert.equal(document.getElementById("stUsers").textContent.trim(), "4");
   dom.window.close();
 });
 
@@ -154,13 +154,13 @@ test("backend settings UI exists; local mode by default, Worker URL without toke
   assert.ok(document.getElementById("cfgBackendToken"), "admin token field must exist");
   assert.ok(document.getElementById("cfgAdminPath"), "hidden admin path field must exist");
   assert.ok(document.getElementById("testBackend"), "test-connection button must exist");
-  assert.ok(document.getElementById("backendState").textContent.includes("محلی"), "default is local-only mode");
+  assert.ok(document.getElementById("backendState").textContent.includes("Local mode"), "default is local-only mode");
   document.querySelector('#mainNav button[data-nav="connect"]').click();
   document.getElementById("cfgWorker").value = "https://maximus-panel-worker.me.workers.dev";
   document.getElementById("applyCfg").click();
   await sleep(100);
   // No token -> no network attempt, visible error state, panel stays local.
-  assert.ok(document.getElementById("backendState").textContent.includes("توکن"));
+  assert.ok(document.getElementById("backendState").textContent.includes("token"));
   assert.ok(document.getElementById("usersBody").textContent.includes("ماکسیموس"), "demo users still work in local mode");
   dom.window.close();
 });
