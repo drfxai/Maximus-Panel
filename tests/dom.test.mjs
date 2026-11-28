@@ -48,11 +48,11 @@ function makeDom(seedStorage) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-test("panel boots: 8 sections, stats, no boot errors", async () => {
+test("panel boots: 9 sections, stats, no boot errors", async () => {
   const { dom } = makeDom();
   const { document } = dom.window;
   await sleep(50);
-  assert.equal(document.querySelectorAll("#mainNav button").length, 8);
+  assert.equal(document.querySelectorAll("#mainNav button").length, 9);
   assert.equal(document.title, "Maximus Panel");
   assert.ok(document.querySelector('section.page[data-page="dash"]').classList.contains("on"));
   assert.equal(document.getElementById("stUsers").textContent.trim(), "۴");
@@ -147,6 +147,24 @@ test("CIDR sampling stays in range; invalid ProxyIP is rejected", async () => {
   dom.window.close();
 });
 
+test("backend settings UI exists; local mode by default, Worker URL without token stays local", async () => {
+  const { dom } = makeDom();
+  const { document } = dom.window;
+  await sleep(50);
+  assert.ok(document.getElementById("cfgBackendToken"), "admin token field must exist");
+  assert.ok(document.getElementById("cfgAdminPath"), "hidden admin path field must exist");
+  assert.ok(document.getElementById("testBackend"), "test-connection button must exist");
+  assert.ok(document.getElementById("backendState").textContent.includes("محلی"), "default is local-only mode");
+  document.querySelector('#mainNav button[data-nav="connect"]').click();
+  document.getElementById("cfgWorker").value = "https://maximus-panel-worker.me.workers.dev";
+  document.getElementById("applyCfg").click();
+  await sleep(100);
+  // No token -> no network attempt, visible error state, panel stays local.
+  assert.ok(document.getElementById("backendState").textContent.includes("توکن"));
+  assert.ok(document.getElementById("usersBody").textContent.includes("ماکسیموس"), "demo users still work in local mode");
+  dom.window.close();
+});
+
 test("theme toggle cycles system -> dark -> light -> system", async () => {
   const { dom } = makeDom();
   const { document } = dom.window;
@@ -194,3 +212,62 @@ test("state persists across reload (localStorage) and DoH recovers", async () =>
   assert.equal(doc2.querySelectorAll("#dohResults p").length, 3, "all three resolvers must be reported");
   second.dom.window.close();
 }, { timeout: 60000 });
+
+test("servers section: add a server (no password persisted), assign a user to it, remove it", async () => {
+  const { dom } = makeDom();
+  const { document, localStorage } = dom.window;
+  await sleep(50);
+  document.querySelector('#mainNav button[data-nav="servers"]').click();
+  assert.ok(document.querySelector('section.page[data-page="servers"]').classList.contains("on"));
+  assert.ok(document.getElementById("srvEmpty").hidden === false, "empty state shows before any server");
+  document.getElementById("srvName").value = "دژ تست";
+  document.getElementById("srvHost").value = "203.0.113.10";
+  document.getElementById("srvUser").value = "root";
+  document.getElementById("srvPassword").value = "hunter2";
+  document.getElementById("srvReality").checked = true;
+  document.getElementById("addServerForm").dispatchEvent(new dom.window.Event("submit", { cancelable: true }));
+  await sleep(50);
+  const saved = JSON.parse(localStorage.getItem("maximus-panel-v1"));
+  assert.equal(saved.servers.length, 1);
+  assert.equal(saved.servers[0].name, "دژ تست");
+  assert.equal(saved.servers[0].host, "203.0.113.10");
+  assert.equal(saved.servers[0].status, "pending");
+  assert.equal(saved.servers[0].protocols.reality, true);
+  assert.equal(JSON.stringify(saved).includes("hunter2"), false, "the SSH password must never reach localStorage");
+  assert.ok(document.getElementById("srvList").textContent.includes("دژ تست"), "server list shows the new server");
+  assert.equal(document.getElementById("srvPassword").value, "", "password field is cleared after submit");
+  // Per-user node choice: the new server appears in the add-user node select.
+  document.querySelector('#mainNav button[data-nav="users"]').click();
+  const nodeSel = document.getElementById("nuNode");
+  assert.ok([...nodeSel.options].some((o) => o.value.startsWith("server:")), "node select offers the personal server");
+  // Assign the first user to the server: the subscription view must show
+  // the server address instead of the Worker domain.
+  const userNodeSel = document.querySelector("select.nodeSel");
+  assert.ok(userNodeSel, "each user row has a node select");
+  userNodeSel.value = [...nodeSel.options].find((o) => o.value.startsWith("server:")).value;
+  userNodeSel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+  await sleep(50);
+  document.querySelector('#mainNav button[data-nav="sub"]').click();
+  assert.ok(document.getElementById("vlessLink").textContent.includes("203.0.113.10"), "server node uses the server address");
+  // No REALITY line yet: the public key only exists after the connector
+  // generates the keypair ON the server — the panel never invents one.
+  assert.ok(!document.getElementById("trojanLink").textContent.includes("security=reality"), "no REALITY line before the server has a key");
+  // Import a connector result file (server ready, REALITY public key):
+  // the REALITY line must now appear.
+  const savedNow = JSON.parse(localStorage.getItem("maximus-panel-v1"));
+  const resultJson = JSON.stringify({ server: { ...savedNow.servers[0], status: "ready", realityPublicKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" } });
+  const input = document.getElementById("srvImportFile");
+  Object.defineProperty(input, "files", { value: [new dom.window.File([resultJson], "test-node.json", { type: "application/json" })] });
+  input.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+  await sleep(50);
+  document.querySelector('#mainNav button[data-nav="sub"]').click();
+  assert.ok(document.getElementById("trojanLink").textContent.includes("security=reality"), "server node shows the REALITY line once the key exists");
+  // Remove the server: its users fall back to the Worker tunnel.
+  document.querySelector('#mainNav button[data-nav="servers"]').click();
+  document.querySelector('button[data-srv-act="del"]').click();
+  await sleep(50);
+  const saved2 = JSON.parse(localStorage.getItem("maximus-panel-v1"));
+  assert.equal(saved2.servers.length, 0);
+  assert.equal(saved2.users[0].node, "worker", "user falls back to the Worker tunnel after removal");
+  dom.window.close();
+});

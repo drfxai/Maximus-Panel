@@ -136,6 +136,8 @@
                 <div class="field"><label for="nuName">نام گلادیاتور</label><input type="text" id="nuName" required placeholder="مثلاً: کاسیوس" /></div>
                 <div class="field"><label for="nuProto">پروتکل</label>
                   <select id="nuProto"><option value="vless">VLESS</option><option value="trojan">Trojan</option></select></div>
+                <div class="field"><label for="nuNode">مسیر اتصال <small>(تونل Worker یا سرور شخصی)</small></label>
+                  <select id="nuNode"><option value="worker">تونل Worker (کلودفلر)</option></select></div>
                 <div class="field"><label for="nuQuota">حجم (GB)</label><input type="number" id="nuQuota" min="1" max="10000" value="50" required /></div>
                 <div class="field"><label for="nuDays">اعتبار (روز)</label><input type="number" id="nuDays" min="1" max="3650" value="30" required /></div>
                 <button class="btn" type="submit">به میدان بفرست</button>
@@ -148,7 +150,7 @@
               <div class="field" style="flex:0 1 240px"><input type="text" id="userSearch" placeholder="جست‌وجوی نام…" aria-label="جست‌وجوی کاربر" /></div>
             </div>
             <div class="tblwrap"><table>
-              <thead><tr><th>گلادیاتور</th><th>پروتکل</th><th>مصرف / حجم</th><th>اعتبار</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+              <thead><tr><th>گلادیاتور</th><th>پروتکل</th><th>مصرف / حجم</th><th>اعتبار</th><th>وضعیت</th><th>مسیر</th><th>عملیات</th></tr></thead>
               <tbody id="usersBody"></tbody>
             </table></div>
             <div class="empty" id="usersEmpty" hidden>گلادیاتوری با این نام در میدان نیست.</div>
@@ -201,15 +203,24 @@
           </div>
           <div class="card">
             <div class="row">
-              <div class="field"><label for="cfgDomain">دامنه‌ی اشتراک</label><input type="text" id="cfgDomain" class="ltr" value="maximus.drfx.online" /></div>
+              <div class="field"><label for="cfgDomain">دامنه <small>(نشانی اتصال تونل — دامین شخصی یا ProxyIP)</small></label><input type="text" id="cfgDomain" class="ltr" value="maximus.drfx.online" placeholder="maximus.drfx.online" /></div>
               <div class="field"><label for="cfgPort">پورت</label><input type="number" id="cfgPort" class="ltr" value="443" min="1" max="65535" /></div>
             </div>
+            <p class="hint" style="margin:8px 0 0">دامنه، نشانی اتصال تونل است: دامین شخصی خودت که به Worker وصلش کردی، یا یک ProxyIP (آی‌پی تمیز کلودفلر) وقتی workers.dev فیلتر است. مقدار فعلی فقط یک نمونه است — تا وقتی همین نمونه باشد، پنل از هاست خود Worker استفاده می‌کند و چیزی را جایگزین نمی‌کند. SNI همیشه هاست Worker می‌ماند.</p>
             <div class="row" style="margin-top:13px">
               <div class="field"><label for="cfgPath">مسیر اشتراک <small>(پنهان نگهش دار)</small></label><input type="text" id="cfgPath" class="ltr" value="sub-legion" /></div>
-              <div class="field"><label for="cfgWorker">نشانی Worker <small>(اختیاری)</small></label><input type="text" id="cfgWorker" class="ltr" placeholder="https://maximus-panel.workers.dev" /></div>
+              <div class="field"><label for="cfgWorker">نشانی Worker <small>(بک‌اند — اختیاری)</small></label><input type="text" id="cfgWorker" class="ltr" placeholder="https://maximus-panel-worker.<you>.workers.dev" /></div>
+            </div>
+            <div class="row" style="margin-top:13px">
+              <div class="field"><label for="cfgBackendToken">توکن مدیر بک‌اند <small>(فقط در همین مرورگر می‌ماند)</small></label><input type="password" id="cfgBackendToken" class="ltr" placeholder="ADMIN_TOKEN" autocomplete="off" /></div>
+              <div class="field"><label for="cfgAdminPath">مسیر مخفی مدیر <small>(اختیاری — مثل ADMIN_PATH در Worker)</small></label><input type="text" id="cfgAdminPath" class="ltr" placeholder="admin-x7k2" autocomplete="off" /></div>
+            </div>
+            <div class="row" style="margin-top:13px">
+              <div class="field"><label>وضعیت بک‌اند</label><span class="hint" id="backendState">حالت محلی — بک‌اند تنظیم نشده است</span></div>
             </div>
             <div class="row" style="margin-top:16px; align-items:center">
               <button class="btn" id="applyCfg">اعمال روی همه‌ی طومارها</button>
+              <button class="btn" id="testBackend">آزمایش اتصال بک‌اند</button>
               <span class="hint" id="cfgState">نشانی پایه‌ی فعلی: <span class="mono ltr" id="cfgBase"></span></span>
             </div>
           </div>
@@ -285,6 +296,73 @@
               </div>
               <p class="hint" id="tgHint" hidden>برای وب تلگرام، همین دامنه‌ی اشتراک با مسیر <span class="mono ltr">/tg</span> به‌عنوان پروکسی MTProto در کلاینت تلگرام وارد می‌شود — روی Worker باید مسیر پروکسی فعال باشد.</p>
             </div>
+          </div>
+        </section>
+
+        <!-- ============ IX. PERSONAL SERVERS ============ -->
+        <section class="page" data-page="servers">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">IX · SERVI MEI</span></div>
+            <h2>سرورهای من — نودهای شخصی</h2>
+            <p>سرور اوبونتوی خودت را به‌عنوان یک نود اضافه کن: تونل Worker برای UDP، REALITY و Hysteria2 کافی نیست — این‌ها فقط روی سرور شخصی ممکن‌اند.</p>
+          </div>
+          <div class="card">
+            <h3>چطور کار می‌کند؟ (صادقانه)</h3>
+            <p class="hint" style="margin-top:0">مرورگر و Worker نمی‌توانند SSH بزنند — پس «اتصال هوشمند» این‌طور کار می‌کند: <b>۱)</b> سرور را این‌جا ثبت می‌کنی (رمز فقط برای همین نشست در حافظه می‌ماند و هرگز ذخیره نمی‌شود)؛ <b>۲)</b> اتصال‌دهنده‌ی کوچک (<span class="mono ltr">server/connector.mjs</span>) را یک بار روی کامپیوتر خودت اجرا می‌کنی — همان برنامه با SSH وارد سرور می‌شود و Xray را نصب و تنظیم می‌کند؛ <b>۳)</b> فایل نتیجه را این‌جا وارد می‌کنی و سرور «آماده» می‌شود. بعد از آن، برای هر گلادیاتور می‌توانی مسیر را روی «تونل Worker» یا «سرور شخصی» بگذاری. اگر اتصال‌دهنده روی همین کامپیوتر در حالت پل (bridge) در حال اجراست، مرحله‌ی ۲ و ۳ خودکار می‌شوند.</p>
+          </div>
+          <div class="grid two" style="margin-top:16px">
+            <div class="card">
+              <h3>افزودن سرور اوبونتو</h3>
+              <form id="addServerForm">
+                <div class="row">
+                  <div class="field"><label for="srvName">نام سرور</label><input type="text" id="srvName" required placeholder="مثلاً: دژ فرانکفورت" /></div>
+                  <div class="field"><label for="srvHost">آدرس سرور <small>(دامنه یا IP)</small></label><input type="text" id="srvHost" class="ltr" required placeholder="203.0.113.10" /></div>
+                </div>
+                <div class="row">
+                  <div class="field"><label for="srvUser">نام کاربری SSH</label><input type="text" id="srvUser" class="ltr" value="root" required /></div>
+                  <div class="field"><label for="srvSshPort">پورت SSH</label><input type="number" id="srvSshPort" class="ltr" value="22" min="1" max="65535" /></div>
+                  <div class="field"><label for="srvPort">پورت VLESS</label><input type="number" id="srvPort" class="ltr" value="443" min="1" max="65535" /></div>
+                </div>
+                <div class="row">
+                  <div class="field"><label for="srvAuth">احراز هویت SSH</label>
+                    <select id="srvAuth"><option value="password">رمز عبور (فقط برای همین نشست)</option><option value="key">کلید SSH (توصیه‌شده)</option></select></div>
+                  <div class="field"><label for="srvPassword">رمز عبور / مسیر کلید</label><input type="password" id="srvPassword" class="ltr" placeholder="رمز SSH — هرگز ذخیره نمی‌شود" autocomplete="off" /></div>
+                </div>
+                <div class="row">
+                  <div class="field"><label>پروتکل‌های سرور</label>
+                    <p style="margin:0"><label style="display:inline"><input type="checkbox" id="srvReality" /> REALITY (TCP، پورت ۸۴۴۴)</label></p>
+                    <p style="margin:6px 0 0"><label style="display:inline"><input type="checkbox" id="srvHysteria" /> Hysteria2 (UDP، پورت ۸۴۴۳)</label></p>
+                    <p class="hint">VLESS و Trojan همیشه فعال‌اند. REALITY و Hysteria2 فقط روی سرور شخصی کار می‌کنند — هرگز روی تونل Worker ادعا نمی‌شوند.</p>
+                  </div>
+                </div>
+                <button class="btn gold" type="submit">ثبت سرور و آماده‌سازی نصب</button>
+              </form>
+              <p class="hint" id="srvFormHint" style="margin-top:10px"></p>
+            </div>
+            <div class="card">
+              <h3>پل اتصال‌دهنده (اختیاری، خودکار)</h3>
+              <p class="hint" style="margin-top:0">اگر <span class="mono ltr">node server/connector.mjs --serve</span> را روی کامپیوتر خودت اجرا کرده‌ای، نشانی پل و توکن یک‌بارمصرف چاپ‌شده را این‌جا بزن؛ بعد نصب و بررسی سلامت از داخل پنل انجام می‌شود. در غیر این صورت، پنل فایل شغل (job) را برای اجرای دستی می‌سازد.</p>
+              <div class="field"><label for="srvBridgeUrl">نشانی پل</label><input type="text" id="srvBridgeUrl" class="ltr" value="http://127.0.0.1:8765" /></div>
+              <div class="field"><label for="srvBridgeToken">توکن پل <small>(فقط در همین نشست مرورگر می‌ماند)</small></label><input type="password" id="srvBridgeToken" class="ltr" placeholder="توکن چاپ‌شده در ترمینال" autocomplete="off" /></div>
+              <div class="row" style="align-items:center">
+                <button class="btn small" id="srvCheckBridge">بررسی پل</button>
+                <span class="hint" id="srvBridgeStatus">پل بررسی نشده است</span>
+              </div>
+              <hr class="divider" />
+              <h3>نصب دستی (یک بار)</h3>
+              <div class="row" style="align-items:center">
+                <button class="btn small ghost" id="srvDownloadJob">دانلود فایل شغل (job)</button>
+                <button class="btn small ghost" id="srvDownloadScript">دانلود اسکریپت نصب</button>
+                <label class="btn small ghost" for="srvImportFile" style="margin:0; cursor:pointer">وارد کردن نتیجه‌ی نصب</label>
+                <input type="file" id="srvImportFile" accept="application/json" hidden />
+              </div>
+              <p class="hint">دستور روی کامپیوتر خودت: <span class="mono ltr">node server/connector.mjs --job maximus-server-job.json</span> — رمز را یک بار می‌پرسد و هرگز ذخیره نمی‌کند. فایل نتیجه (<span class="mono ltr">*-node.json</span>) را بعد این‌جا وارد کن.</p>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3>سرورهای ثبت‌شده</h3>
+            <div id="srvList"></div>
+            <div class="empty" id="srvEmpty">هنوز سروری ثبت نشده است — تونل Worker به‌تنهایی کار می‌کند و سرور شخصی کاملاً اختیاری است.</div>
           </div>
         </section>
 

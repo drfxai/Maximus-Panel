@@ -1,0 +1,52 @@
+# Maximus Panel Worker — Cloudflare Worker backend
+# Deploy from the worker/ directory: `wrangler deploy`
+# Docs: worker/README.md
+
+name = "maximus-panel-worker"
+main = "worker.js"
+compatibility_date = "2026-11-28"
+
+# KV namespace for users. Create it first, then paste the real id here:
+#   wrangler kv namespace create MAXIMUS_KV
+#   wrangler kv namespace create MAXIMUS_KV --preview
+# The placeholder ids below MUST be replaced before deploying.
+kv_namespaces = [
+  { binding = "MAXIMUS_KV", id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID", preview_id = "REPLACE_WITH_PREVIEW_KV_NAMESPACE_ID" }
+]
+
+[vars]
+# Custom domain for this Worker, baked into generated VLESS/Trojan links
+# as the connection address AND the TLS SNI. EMPTY by default: the
+# Worker derives its own host from the incoming request (its
+# *.workers.dev address), so it works out of the box after
+# `wrangler deploy` with zero config. That host is BOTH the management
+# host AND the tunnel endpoint — the Worker itself proxies the traffic
+# (see worker/README.md). "maximus.drfx.online" is only a placeholder /
+# example — there is no real domain yet.
+PANEL_DOMAIN = ""
+# PROXYIP: comma-separated clean Cloudflare IPs / domains, e.g.
+# "104.18.12.34, 172.67.200.100". When set, generated links connect to
+# the first ProxyIP instead of the Worker host (helps when *.workers.dev
+# is filtered), while TLS SNI stays the Worker host. The panel's manual
+# Domain field (?domain=...) overrides this per request. Empty = links
+# use the Worker host directly.
+PROXYIP = ""
+PORT = 443
+# SNI for generated links. Empty = same as the link domain.
+SNI = ""
+SECURITY = "tls"
+# PATH is the WebSocket path override. Empty = "/<user name>", the same
+# behaviour as the front-end's link builder.
+PATH = ""
+# Comma-separated panel origins allowed by CORS. Empty = allow any origin
+# (the Bearer ADMIN_TOKEN is the real protection for /api/*).
+CORS_ORIGIN = ""
+# Optional hidden prefix for the admin API, e.g. "admin-x7k2":
+# the API then only answers under /admin-x7k2/api/... and plain /api/*
+# returns 404. The panel's "مسیر مخفی مدیر" field must match it.
+# Empty = no prefix. This is obscurity on top of ADMIN_TOKEN, not a
+# replacement for it.
+ADMIN_PATH = ""
+
+# ADMIN_TOKEN is a SECRET, never a [vars] entry:
+#   wrangler secret put ADMIN_TOKEN

@@ -1,5 +1,243 @@
 # Changelog
 
+## 1.3.1 — 2026-11-28 — Promotional images on the README
+
+- Three promotional images on the repo front page (`assets/promo-hero.webp`,
+  `assets/promo-features.webp`, `assets/promo-server.webp`): gladiator in
+  the Colosseum, liquid-glass panel, Cloudflare tunnel + personal server.
+  Binary files — uploaded via the GitHub web UI, not the snapshot push
+  (which only accepts UTF-8 files).
+
+## 1.3.0 — 2026-11-28 — SMART personal-server option (P2)
+
+An OPTIONAL personal Ubuntu server as a second node beside the Worker
+tunnel — the thing the Worker alone cannot do (UDP, REALITY,
+Hysteria2). Honest architecture: a browser and a Worker cannot SSH,
+so the SSH is done by a tiny local connector the user runs once on
+their own PC (`server/connector.mjs`, zero deps, Node ≥ 20). No code
+copied from NightLine / 3x-ui / any similar project.
+
+### Panel — section IX «سرورهای من» (`src/index.html`, `src/app.js`)
+
+- Add-server form: name, host/IP, SSH port, username, password **or**
+  SSH key, REALITY / Hysteria2 toggles. The password lives only in a
+  memory variable for the one install, is cleared afterwards, and is
+  never saved, backed up, or sent to the Worker (a DOM test proves it
+  never reaches localStorage).
+- Server list with health status (pending / installing / ready / error
+  / offline), protocols, users on the server, per-server install /
+  job-download / remove.
+- Per-user node choice: a «مسیر» select in every gladiator row and in
+  the add-user form — «تونل Worker» or a personal server. Removing a
+  server moves its users back to the Worker tunnel.
+- Subscription view is node-aware: a server user sees the server's
+  VLESS/Trojan links (+ REALITY / Hysteria2 lines once the server has
+  a REALITY public key) and a server QR; a Worker user is unchanged.
+- Bridge panel: localhost bridge URL + one-time token (sessionStorage
+  only), «بررسی پل», job download, install-script download, result-file
+  import (the REALITY private key in it is shown once, never stored).
+- Backups re-sanitize servers (`validateBackup`, max 20); advisor tips
+  for pending / error / offline servers.
+
+### Connector (`server/connector.mjs`, new)
+
+- `--job <file> [--dry-run] [--key <path>] [--ask-pass]` — reads a
+  panel job file (server + users, **never** a password), SSHes with
+  `ssh`/`sshpass` (password via `SSHPASS` env only), runs the generated
+  install script, generates the REALITY keypair **on the server**
+  (`xray x25519`), health-checks, writes `<name>-node.json`.
+- `--serve [--port 8765]` — localhost-only bridge (`127.0.0.1`):
+  `GET /health` (no auth), `POST /check`, `POST /install` (one-time
+  token in `X-Maximus-Token`).
+- `validateJob` rejects any job carrying a password / private key
+  before anything runs; `runInstall` fails fast without a password or
+  key instead of hanging on a prompt.
+- **Bug fixed during testing:** `buildSshArgv` used the server record's
+  `port` (the VLESS port, 443) as the SSH port — it now uses `sshPort`
+  (22 by default), with a regression test.
+
+### Server config generation (`src/lib/core.js`)
+
+- `sanitizeServer` / `sanitizeServerProtocols` /
+  `stripServerCredentials` — sanitized records only (host, ports,
+  protocols, REALITY public key); any credential field is dropped.
+- `resolveNode` — Worker default, ready server, missing server falls
+  back to Worker, not-ready server is degraded but still addressable.
+- `buildServerLinks` — VLESS/Trojan at the server host/port,
+  REALITY (:8444, `xtls-rprx-vision`) and Hysteria2 (:8443 UDP) only
+  when the server offers them (disabled extras are `null`, not `""`).
+- `buildXrayServerConfig` — `{ xray, hysteria2, notes }`: VLESS+WS+TLS
+  :443, Trojan+WS+TLS :8443, REALITY :8444; disabled users omitted;
+  REALITY private key is the placeholder
+  `GENERATED_ON_SERVER_BY_CONNECTOR`, never a real key.
+- `buildServerInstallScript` — Ubuntu one-shot script: official
+  Xray-install, self-signed cert if `fullchain.pem` is missing, ufw,
+  `systemctl enable --now xray`, health check; contains no password
+  and no private key.
+
+### Worker (`worker/worker.js`)
+
+- `/api/servers` registry (GET / POST / DELETE / PATCH, admin only):
+  only sanitized records are stored — any credential field in the
+  request is a hard 400.
+- Users carry `node` (`"worker"` or `"server:<uuid>"`); `PATCH /api/users`
+  accepts it.
+- `/sub/:uuid` for a server user points at the server host/port (its
+  own TLS identity) and appends the REALITY / Hysteria2 lines; a
+  server that is missing or not `ready` gives a clean 503 — never a
+  silent Worker link.
+- Front-end syncs its servers to the Worker registry when connected.
+
+### Tests
+
+- `tests/server.test.mjs` (12): server sanitising / clamping / node
+  resolution / links / Xray config / install script / backup cap /
+  advisor tips / connector (argv, steps, job validation, dry-run).
+- `worker/tests/servers.test.mjs` (6): server input validation,
+  extra links, servers API lifecycle + auth, server subscriptions
+  (ready → server links, pending/missing → 503).
+- `tests/dom.test.mjs` (+1): add a server in the real panel, prove
+  the password never reaches localStorage, assign a user to the
+  server, prove the REALITY line appears only after importing a
+  result file with a public key, remove the server and prove the user
+  falls back to the Worker.
+- `npm test` now runs **84 tests, all passing** (was 65).
+  `npm run check` and `npm run build` pass.
+
+### Not yet proven (honest)
+
+- A real SSH install against a **live Ubuntu server** could not be
+  tested in this VM. Verified instead: full `--dry-run` (every SSH
+  command printed and audited), bridge smoke test (`/health` OK, token
+  enforced with 401, clean failure without a password), and the unit
+  tests above. Run `--dry-run` first on a real box.
+- sing-box as an alternative core is not implemented (Xray only);
+  TUIC is not implemented.
+
+## 1.2.0 — 2026-11-28 — Real proxy tunnel in the Worker
+
+Configs now actually connect with ONLY a Cloudflare Worker deploy — no
+personal server. The Worker is the tunnel: WebSocket in, TCP out via
+`cloudflare:sockets`. All tunnel code is written fresh for Maximus
+(NightLine / edgetunnel / BPB were read only to confirm the public
+VLESS/Trojan wire formats; no code copied).
+
+### Tunnel (`worker/worker.js`)
+
+- **WebSocket upgrade handling:** any `Upgrade: websocket` request
+  that is not an HTTP route is treated as a tunnel connection
+  (upgrades aimed at `/api/*`, `/sub/*`, `/health` get a clean 400).
+- **VLESS header parsing** (version, uuid, TCP command, IPv4/domain/
+  IPv6 address + port) and **Trojan header parsing** (SHA-224 of the
+  password, CRLF, SOCKS5-style destination). Pure-JS SHA-224
+  implementation (Workers' `crypto.subtle` has no SHA-224), verified
+  against Node's `crypto` and the standard test vectors.
+- **Authentication at connect:** the uuid/password is checked against
+  KV users — unknown, disabled, expired or over-quota users get their
+  socket closed (1008) before any data flows. Xray-style 0-RTT early
+  data (`Sec-WebSocket-Protocol`) is accepted.
+- **Outbound:** lazy dynamic `import("cloudflare:sockets")`, TCP
+  socket piped both ways with guarded close/error handling (no
+  unhandled rejections). The VLESS 2-byte response header
+  (`[version, 0]`) is sent before relaying data, as real clients
+  require; Trojan has none. TCP only — UDP is rejected, not faked.
+- **ProxyIP:** `PROXYIP` env var (comma-separated clean Cloudflare
+  IPs/domains) becomes the connection address in generated links,
+  while SNI / WS Host stay the Worker host. `?domain=` on `/sub`
+  overrides per request: an IP only changes the address, a domain
+  also becomes the SNI. Link builders now carry a separate
+  `address` (connect to) vs `domain`/`sni` (TLS identity); without a
+  ProxyIP the output is byte-identical to the front-end builder.
+- **Traffic accounting:** bytes piped per session are added to the
+  user's `usedBytes` in KV when the session closes (best-effort; a
+  KV failure never breaks the tunnel). A session hitting the quota
+  mid-flight is cut.
+- `wrangler.toml`: `PROXYIP` var added (empty default) with comments;
+  `compatibility_date` (2026-11-28) already satisfies the sockets API
+  requirement (≥ 2024-09-23).
+
+### Front-end
+
+- Panel Connection: the **Domain** field is now the tunnel address
+  (custom domain routed to the Worker, or a ProxyIP); its hint text
+  says so. When it still holds the placeholder value, the panel sends
+  no `?domain=` and the Worker uses its own host (or `PROXYIP`).
+  Design untouched.
+
+### Tests
+
+- `worker/tests/tunnel.test.mjs`: 16 new offline tests — SHA-224
+  vectors + Node cross-check, VLESS (domain/IPv4/IPv6) and Trojan
+  header parsing, protocol detection, early data, user lookup,
+  full mocked WebSocket ↔ TCP sessions (both directions + usage
+  accounting), gating of disabled/expired/over-quota users, WS
+  routing, ProxyIP link addresses.
+- `npm test` now runs 65 tests, all passing; `npm run check` and
+  `npm run build` pass. The live `cloudflare:sockets` hop cannot run
+  in plain Node — it is verified by deploying and connecting a real
+  client (steps in `worker/README.md`).
+
+## 1.1.0 — 2026-11-28 — Cloudflare Worker backend
+
+Full back end, built from scratch (no code copied from similar projects;
+Tabora / Apex / BPB / edgetunnel / CFBox were reviewed only for design
+ideas — quota auto-disable, multi-format subscriptions, hidden admin
+path).
+
+### Backend (`worker/`)
+
+- **Single-file Worker** (`worker/worker.js`, ES module, no npm deps)
+  with KV storage (`MAXIMUS_KV`): users as `user:<uuid>`, index key
+  `users:index`. Each user: id, name, protocol (vless|trojan), password,
+  quotaGB, usedBytes, expiry (ISO or null), enabled, createdAt, note.
+- **Admin API** (`/api/users`, `/api/users/:id`, `PATCH`/`DELETE`,
+  `POST /api/users/:id/reset`, `GET /api/stats`): Bearer `ADMIN_TOKEN`
+  compared timing-safe; clean 400/401/404 JSON errors, no stack traces.
+  Optional hidden `ADMIN_PATH` prefix (plain `/api/*` then 404s).
+- **Subscriptions** (`GET /sub/:uuid`): plain URI list, base64, Clash /
+  Mihomo YAML, Sing-box JSON — explicit `?format=` or auto-detected
+  from the client's User-Agent. Link format is byte-identical to the
+  front-end's `src/lib/core.js` (verified by test).
+- **Auto-disable:** a subscription returns 403 when the user is
+  disabled, expired, or over quota (`quotaGB: 0` = unlimited);
+  `/api/stats` counts `quotaExceeded`. Each API user carries a computed
+  `status` field.
+- **Architecture (deliberate split):** the Worker is the management +
+  subscription server on its own `*.workers.dev` host, derived from the
+  request when `PANEL_DOMAIN` is unset — zero config after
+  `wrangler deploy`. The VLESS/Trojan **inbound** address is separate:
+  the panel's manual Domain field (`?domain=...`) > `PANEL_DOMAIN` env
+  > Worker host > placeholder. workers.dev is not forced into VLESS
+  links as a real inbound — it is filtered for VPN traffic and this
+  Worker does not proxy traffic. `wrangler.toml` + `worker/README.md`
+  document deploy, curl examples, and the honest limits (no UDP,
+  100k req/day free tier, no traffic measurement, KV now / D1 later).
+
+### Front-end integration
+
+- Panel Connection section gains an editable **Domain** field (the
+  VLESS/Trojan inbound address; current value is only a placeholder /
+  example, persisted in localStorage, editable at any time), a
+  **Backend URL** (Worker address), an **Admin token** field (own
+  localStorage key, never in backups), an optional **hidden admin
+  path** field, a **Test connection** button, and a visible backend
+  status line (local-only / connected / error).
+- When connected, Gladiators load/save/toggle/delete through the Worker
+  API and the Subscription section shows the Worker's `/sub/:uuid`
+  link (with `?domain=` from the Domain field). With no Worker URL
+  set, the panel behaves exactly as before (local-only, demo users).
+- Galactic-blue / liquid-glass design untouched.
+
+### Tests
+
+- `worker/tests/worker.test.mjs`: 16 offline tests (stub KV/env) —
+  link parity with the front-end, auth, validation, full CRUD +
+  reset, subscriptions in all 4 formats + UA detection, quota
+  auto-disable, ADMIN_PATH gating, workers.dev default.
+- `npm test` now runs all suites (49 tests); `npm run test:worker`
+  runs the Worker suite alone; `npm run check` also verifies
+  `worker.js` imports cleanly.
+
 ## 1.0.0 — 2026-11-27
 
 First professional release, rebuilt from the single-file design export.

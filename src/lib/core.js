@@ -87,6 +87,11 @@
     if (!name) return null;
     var id = typeof raw.id === "string" && UUID_RE.test(raw.id) ? raw.id : (makeId ? makeId() : null);
     if (!id) return null;
+    // Node: "worker" (Cloudflare tunnel, default) or "server:<server-uuid>".
+    // Anything else falls back to the Worker — a user never silently
+    // points at a server that does not exist.
+    var node = typeof raw.node === "string" && /^server:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw.node)
+      ? raw.node.toLowerCase() : "worker";
     return {
       id: id,
       name: name,
@@ -94,8 +99,211 @@
       quota: clampInt(raw.quota, 1, 10000, 50),
       used: Math.max(0, Number(raw.used) || 0),
       days: clampInt(raw.days, 0, 3650, 30),
-      active: raw.active !== false
+      active: raw.active !== false,
+      node: node
     };
+  }
+
+  /* ---------- personal servers (SMART connect) ----------
+   * A personal Ubuntu server is an OPTIONAL extra node beside the
+   * Cloudflare Worker tunnel. The panel / Worker can never SSH: a
+   * browser has no SSH client and a Worker has no TCP sockets to
+   * arbitrary hosts. The feasible path (see server/connector.mjs) is
+   * a tiny Node connector the user runs ONCE on their own PC: it takes
+   * host + username + password (prompted once, never written to disk),
+   * SSHes to the box, installs Xray-core (+ Hysteria2 if asked) and
+   * registers the server. The panel then only ever stores the
+   * SANITIZED record below — host, ports, protocols, the REALITY
+   * *public* key. No password, no SSH private key, no REALITY private
+   * key ever reaches localStorage, a backup, or the Worker. */
+  function sanitizeServerProtocols(raw) {
+    raw = raw && typeof raw === "object" ? raw : {};
+    return {
+      vless: raw.vless !== false,
+      trojan: raw.trojan !== false,
+      reality: raw.reality === true,
+      hysteria2: raw.hysteria2 === true
+    };
+  }
+  function sanitizeServer(raw, makeId) {
+    if (!raw || typeof raw !== "object") return null;
+    var name = String(raw.name || "").trim().slice(0, 40);
+    if (!name) return null;
+    var host = normalizeDomain(raw.host || "");
+    if (!isValidDomain(host)) return null;
+    var id = typeof raw.id === "string" && UUID_RE.test(raw.id) ? raw.id : (makeId ? makeId() : null);
+    if (!id) return null;
+    var username = String(raw.username || "").trim();
+    if (!/^[a-z_][a-z0-9_-]{0,31}$/i.test(username)) return null;
+    var status = ["pending", "installing", "ready", "error", "offline"].indexOf(raw.status) !== -1 ? raw.status : "pending";
+    var realityPublicKey = typeof raw.realityPublicKey === "string" && /^[A-Za-z0-9+/]{43}=$/.test(raw.realityPublicKey) ? raw.realityPublicKey : "";
+    var realityShortId = typeof raw.realityShortId === "string" && /^[0-9a-f]{2,16}$/i.test(raw.realityShortId) ? raw.realityShortId.toLowerCase() : "";
+    var realitySni = normalizeDomain(raw.realitySni || "");
+    if (realitySni && !isValidDomain(realitySni)) realitySni = "";
+    return {
+      id: id,
+      name: name,
+      host: host,
+      port: clampInt(raw.port, 1, 65535, 443),
+      sshPort: clampInt(raw.sshPort, 1, 65535, 22),
+      username: username,
+      // "password" = the connector used a password once for the SSH
+      // session; "key" = it used an SSH key. The credential itself is
+      // NEVER stored — this field only records how it was connected.
+      auth: raw.auth === "key" ? "key" : "password",
+      status: status,
+      protocols: sanitizeServerProtocols(raw.protocols),
+      realityPublicKey: realityPublicKey,
+      realityShortId: realityShortId,
+      realitySni: realitySni,
+      hysteriaPort: clampInt(raw.hysteriaPort, 1, 65535, 8443),
+      xrayVersion: String(raw.xrayVersion || "").slice(0, 32),
+      lastSeen: typeof raw.lastSeen === "string" ? raw.lastSeen.slice(0, 32) : null,
+      installedAt: typeof raw.installedAt === "string" ? raw.installedAt.slice(0, 32) : null,
+      note: String(raw.note || "").slice(0, 120)
+    };
+  }
+  // A server record that came from anywhere untrusted (backup file,
+  // Worker API, connector result) is re-sanitized the same way, so a
+  // password / private key smuggled into any of those fields is dropped.
+  function stripServerCredentials(raw, makeId) { return sanitizeServer(raw, makeId); }
+  function resolveNode(user, servers) {
+    var node = (user && user.node) || "worker";
+    if (node === "worker") return { kind: "worker" };
+    var m = /^server:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(node);
+    if (!m) return { kind: "worker", fallback: true, reason: "bad-node" };
+    var srv = (servers || []).filter(function (s) { return s.id === m[1].toLowerCase(); })[0];
+    if (!srv) return { kind: "worker", fallback: true, reason: "server-missing" };
+    if (srv.status !== "ready") return { kind: "server", server: srv, degraded: true, reason: "server-not-ready" };
+    return { kind: "server", server: srv };
+  }
+  function serverLinkBase(server, user) {
+    return {
+      vless: "vless://" + user.id + "@" + server.host + ":" + server.port +
+        "?encryption=none&security=tls&sni=" + server.host + "&type=ws&host=" + server.host +
+        "&path=%2F#" + encodeURIComponent("Maximus-" + user.name + "-via-" + server.name),
+      trojan: "trojan://" + user.id + "@" + server.host + ":" + server.port +
+        "?security=tls&sni=" + server.host + "&type=ws&host=" + server.host +
+        "&path=%2F#" + encodeURIComponent("Maximus-" + user.name + "-via-" + server.name)
+    };
+  }
+  function buildServerLinks(server, user) {
+    if (!server || !user) return { vless: null, trojan: null, reality: null, hysteria2: null };
+    var links = serverLinkBase(server, user);
+    links.reality = null;
+    links.hysteria2 = null;
+    if (server.protocols.reality && server.realityPublicKey) {
+      var sni = server.realitySni || server.host;
+      var sid = server.realityShortId ? "&sid=" + server.realityShortId : "";
+      links.reality = "vless://" + user.id + "@" + server.host + ":8444" +
+        "?encryption=none&security=reality&sni=" + sni + "&fp=chrome&pbk=" + server.realityPublicKey +
+        sid + "&type=tcp&flow=xtls-rprx-vision#" + encodeURIComponent("Maximus-" + user.name + "-REALITY-via-" + server.name);
+    }
+    if (server.protocols.hysteria2) {
+      // Hysteria2 password is the user's uuid — the same credential the
+      // connector writes into the server's hysteria config.
+      links.hysteria2 = "hysteria2://" + user.id + "@" + server.host + ":" + server.hysteriaPort +
+        "?sni=" + server.host + "&insecure=0#" + encodeURIComponent("Maximus-" + user.name + "-Hysteria2-via-" + server.name);
+    }
+    return links;
+  }
+  /* Xray server config for the personal box. Ports are deliberately
+   * non-overlapping (Xray cannot bind two inbounds to one port):
+   * VLESS+WS+TLS on 443, Trojan+WS+TLS on 8443, REALITY on 8444.
+   * TLS certificates live at /usr/local/etc/xray/*.pem — the connector
+   * creates them (certbot when the host is a real domain, otherwise a
+   * self-signed pair) before starting Xray. Disabled users are left
+   * out, so a disabled gladiator cannot connect even with an old link. */
+  function buildXrayServerConfig(server, users) {
+    var clients = (users || []).filter(function (u) { return u && u.active !== false; }).map(function (u) {
+      return { id: u.id, email: u.name };
+    });
+    var inbounds = [
+      { tag: "vless-ws", port: 443, protocol: "vless",
+        settings: { clients: clients, decryption: "none" },
+        streamSettings: { network: "ws", security: "tls",
+          tlsSettings: { certificates: [{ certificateFile: "/usr/local/etc/xray/fullchain.pem", keyFile: "/usr/local/etc/xray/privkey.pem" }] },
+          wsSettings: { path: "/" } } },
+      { tag: "trojan-ws", port: 8443, protocol: "trojan",
+        settings: { clients: clients.map(function (c) { return { password: c.id, email: c.email }; }) },
+        streamSettings: { network: "ws", security: "tls",
+          tlsSettings: { certificates: [{ certificateFile: "/usr/local/etc/xray/fullchain.pem", keyFile: "/usr/local/etc/xray/privkey.pem" }] },
+          wsSettings: { path: "/" } } }
+    ];
+    if (server.protocols.reality) {
+      inbounds.push({ tag: "vless-reality", port: 8444, protocol: "vless",
+        settings: { clients: clients, decryption: "none" },
+        streamSettings: { network: "tcp", security: "reality",
+          realitySettings: { dest: (server.realitySni || "www.microsoft.com") + ":443",
+            serverNames: [server.realitySni || server.host],
+            privateKey: "GENERATED_ON_SERVER_BY_CONNECTOR",
+            shortIds: server.realityShortId ? [server.realityShortId] : [""] } } });
+    }
+    var xray = { log: { loglevel: "warning" }, inbounds: inbounds,
+      outbounds: [{ tag: "direct", protocol: "freedom" }],
+      routing: { rules: [{ type: "field", outboundTag: "direct" }] } };
+    var hysteria2 = null;
+    if (server.protocols.hysteria2) {
+      hysteria2 = { listen: "0.0.0.0:" + server.hysteriaPort,
+        tls: { cert: "/usr/local/etc/xray/fullchain.pem", key: "/usr/local/etc/xray/privkey.pem" },
+        auth: { type: "passwords", value: clients.map(function (c) { return c.id; }) },
+        masquerade: "https://" + (server.realitySni || server.host) };
+    }
+    return { xray: xray, hysteria2: hysteria2,
+      notes: ["VLESS+WS+TLS on 443, Trojan+WS+TLS on 8443" + (server.protocols.reality ? ", REALITY on 8444" : "") + (server.protocols.hysteria2 ? ", Hysteria2 (UDP) on " + server.hysteriaPort : "") + ".",
+        "TLS certificates must exist at /usr/local/etc/xray/fullchain.pem + privkey.pem before Xray starts — the connector creates them.",
+        "REALITY privateKey is generated ON the server by the connector ('xray x25519'); it is never in this file and never in the panel."] };
+  }
+  /* One-shot install script for Ubuntu. The connector runs this over
+   * SSH (sudo) — it is also downloadable from the panel for a user who
+   * would rather run it by hand. It installs Xray-core from the
+   * official Xray-install script, writes the generated config, opens
+   * the firewall and starts the service. It never contains a password. */
+  function buildServerInstallScript(server, xrayConfig) {
+    var cfgText = JSON.stringify(xrayConfig.xray, null, 2);
+    var lines = [
+      "#!/usr/bin/env bash",
+      "# Maximus Panel — personal-server install (Ubuntu). Generated by the panel;",
+      "# run once with sudo on the server, or let server/connector.mjs run it over SSH.",
+      "# It contains NO password and NO private key.",
+      "set -euo pipefail",
+      "export DEBIAN_FRONTEND=noninteractive",
+      "apt-get update -qq",
+      "apt-get install -y -qq curl socat openssl ufw > /dev/null",
+      "curl -fsSL https://github.com/XTLS/Xray-install/raw/main/install-release.sh | bash -s -- install",
+      "mkdir -p /usr/local/etc/xray",
+      "# TLS cert for the WS inbounds. A real domain should use certbot",
+      "# instead; this self-signed pair only lets Xray start, and clients",
+      "# must trust it (or use a real domain cert). It is NOT a public CA cert.",
+      "if [ ! -f /usr/local/etc/xray/fullchain.pem ]; then openssl req -x509 -newkey rsa:2048 -keyout /usr/local/etc/xray/privkey.pem -out /usr/local/etc/xray/fullchain.pem -days 365 -nodes -subj \"/CN=" + server.host + "\"; fi",
+      "cat > /usr/local/etc/xray/config.json <<'MAXIMUS_XRAY_EOF'",
+      cfgText,
+      "MAXIMUS_XRAY_EOF"
+    ];
+    if (xrayConfig.hysteria2) {
+      lines.push(
+        "# Hysteria2 (separate binary, UDP) — only because the panel asked for it.",
+        "ARCH=$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')",
+        "curl -fsSL -o /usr/local/bin/hysteria2 \"https://github.com/apernet/hysteria/releases/latest/download/hysteria-linux-$ARCH\"",
+        "chmod +x /usr/local/bin/hysteria2",
+        "cat > /usr/local/etc/xray/hysteria2.yaml <<'MAXIMUS_HY2_EOF'",
+        JSON.stringify(xrayConfig.hysteria2, null, 2),
+        "MAXIMUS_HY2_EOF",
+        "cat > /etc/systemd/system/hysteria2.service <<'MAXIMUS_HY2_SVC'",
+        "[Unit]\nDescription=Hysteria2 (Maximus Panel)\nAfter=network.target\n\n[Service]\nExecStart=/usr/local/bin/hysteria2 server -c /usr/local/etc/xray/hysteria2.yaml\nRestart=always\n\n[Install]\nWantedBy=multi-user.target",
+        "MAXIMUS_HY2_SVC",
+        "systemctl daemon-reload",
+        "systemctl enable --now hysteria2"
+      );
+    }
+    lines.push(
+      "if command -v ufw >/dev/null 2>&1; then ufw allow 443/tcp; ufw allow 8443/tcp; ufw allow 8444/tcp; ufw allow " + server.hysteriaPort + "/udp || true; fi",
+      "systemctl enable --now xray",
+      "systemctl is-active --quiet xray || { echo 'xray failed to start'; systemctl status xray --no-pager; exit 1; }",
+      "ss -tlnp | grep -E ':(443|8443|8444)\\b' || true",
+      "echo 'MAXIMUS_INSTALL_OK'"
+    );
+    return lines.join("\n") + "\n";
   }
   function computeStats(users) {
     var active = users.filter(function (u) { return u.active; }).length;
@@ -204,6 +412,8 @@
     if (full.length) tips.push(["حجمِ در آستانه‌ی پایان", full.map(function (u) { return u.name; }).join("، ") + " به سقف حجم رسیده‌اند؛ پیش از قطع شدن، سهمیه را تمدید کن."]);
     if (dying.length) tips.push(["اعتبار رو به پایان", dying.map(function (u) { return u.name; }).join("، ") + " کمتر از ۵ روز اعتبار دارند؛ طومار تازه صادر کن."]);
     if (!state.warp) tips.push(["آهنگری بیکار است", "هنوز هیچ تونل WARP ضرب نشده؛ برای مسیر پشتیبان، یک کانفیگ WireGuard بساز و نگه دار."]);
+    if ((state.servers || []).some(function (s) { return s.status === "pending" || s.status === "installing"; })) tips.push(["سرور شخصی در انتظار نصب است", "یک سرور در بخش «سرورهای من» هنوز نصب نشده؛ اتصال‌دهنده را یک بار روی کامپیوتر خودت اجرا کن تا نصب کامل شود."]);
+    if ((state.servers || []).some(function (s) { return s.status === "error" || s.status === "offline"; })) tips.push(["سرور شخصی در دسترس نیست", "وضعیت یک سرور «خطا» یا «آفلاین» است؛ کاربران روی آن سرور فعلاً به تونل Worker برمی‌گردند."]);
     if (!state.cfg.worker) tips.push(["Worker متصل نیست", "نشانی Worker در بخش اتصال پنل خالی است؛ تا وقتی واردش نکنی، ثبت رسمی حساب WARP و به‌روزرسانی داخل پنل در دسترس نیست."]);
     if (!state.route) tips.push(["سند مسیریابی ساخته نشده", "در بخش مسیریابی، DNS و ProxyIP را تعیین و سند را بساز تا کانفیگ‌ها یکدست بمانند."]);
     if (!tips.length) tips.push(["لژیون در آماده‌باش کامل", "همه‌چیز مرتب است: حجم‌ها سالم، تونل WARP آماده و مسیریابی تنظیم شده. قدرت و افتخار!"]);
@@ -214,7 +424,7 @@
   function validateBackup(d, makeId) {
     if (!d || typeof d !== "object" || !Array.isArray(d.users)) return null;
     var users = d.users.map(function (u) { return sanitizeUser(u, makeId); }).filter(Boolean);
-    var cfg = { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "" };
+    var cfg = { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "", adminPath: "" };
     if (d.cfg && typeof d.cfg === "object") {
       var dom = normalizeDomain(d.cfg.domain || "");
       if (isValidDomain(dom)) cfg.domain = dom;
@@ -222,6 +432,7 @@
       var p = String(d.cfg.path || "").replace(/^\/+|\/+$/g, "").slice(0, 64);
       if (p) cfg.path = p;
       if (typeof d.cfg.worker === "string") cfg.worker = d.cfg.worker.trim().slice(0, 200);
+      if (typeof d.cfg.adminPath === "string") cfg.adminPath = d.cfg.adminPath.trim().replace(/^\/+|\/+$/g, "").slice(0, 64);
     }
     var route = null;
     if (d.route && typeof d.route === "object" && d.route.dns && Array.isArray(d.route.dns.servers)) {
@@ -230,7 +441,10 @@
     var lab = Array.isArray(d.lab) ? d.lab.filter(function (r) {
       return r && typeof r.test === "string" && typeof r.result === "string";
     }).slice(0, 200) : [];
-    return { users: users, cfg: cfg, route: route, lab: lab };
+    // Servers are re-sanitized: any password / private key smuggled
+    // into a backup file is dropped here, never stored.
+    var servers = Array.isArray(d.servers) ? d.servers.map(function (s) { return sanitizeServer(s, makeId); }).filter(Boolean).slice(0, 20) : [];
+    return { users: users, cfg: cfg, route: route, lab: lab, servers: servers };
   }
 
   return {
@@ -240,6 +454,10 @@
     sanitizeFilename: sanitizeFilename, sanitizeUser: sanitizeUser, computeStats: computeStats,
     ipToInt: ipToInt, intToIp: intToIp, parseCidr: parseCidr, sampleCidr: sampleCidr,
     buildRoute: buildRoute, buildWarpConfig: buildWarpConfig, buildAdvice: buildAdvice,
-    validateBackup: validateBackup
+    validateBackup: validateBackup,
+    sanitizeServer: sanitizeServer, sanitizeServerProtocols: sanitizeServerProtocols,
+    stripServerCredentials: stripServerCredentials, resolveNode: resolveNode,
+    buildServerLinks: buildServerLinks, buildXrayServerConfig: buildXrayServerConfig,
+    buildServerInstallScript: buildServerInstallScript
   };
 });

@@ -18,7 +18,8 @@
   /* ---------------- state ---------------- */
   var PAGES = [
     ["dash", "داشبورد فرماندهی", "I"], ["sub", "اشتراک", "II"], ["users", "گلادیاتورها", "III"], ["warp", "آهنگری WARP", "IV"],
-    ["connect", "اتصال پنل", "V"], ["lab", "آزمایشگاه شبکه", "VI"], ["route", "مسیریابی و DNS", "VII"], ["secure", "مشاور و امنیت", "VIII"]
+    ["connect", "اتصال پنل", "V"], ["lab", "آزمایشگاه شبکه", "VI"], ["route", "مسیریابی و DNS", "VII"], ["secure", "مشاور و امنیت", "VIII"],
+    ["servers", "سرورهای من", "IX"]
   ];
   var ICONS = {
     dash: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M3 10l9-6 9 6z"/></svg>',
@@ -28,7 +29,8 @@
     connect: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 7.5 16 16M6 9v6a3 3 0 0 0 3 3h3"/></svg>',
     lab: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h4M10 3v6l-5 9a2.4 2.4 0 0 0 2 3.6h10a2.4 2.4 0 0 0 2-3.6l-5-9V3M8 15h8"/></svg>',
     route: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/></svg>',
-    secure: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>'
+    secure: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>',
+    servers: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>'
   };
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -39,7 +41,7 @@
 
   // Sample legion shown on first run only (before anything is saved).
   var state = {
-    cfg: { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "" },
+    cfg: { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "", adminPath: "" },
     users: [
       { id: uuid(), name: "ماکسیموس", proto: "vless", quota: 100, used: 37.5, days: 24, active: true },
       { id: uuid(), name: "اسپارتاکوس", proto: "trojan", quota: 50, used: 49.1, days: 3, active: true },
@@ -49,7 +51,10 @@
     warp: null,
     lab: [],
     route: null,
-    subUser: 0
+    subUser: 0,
+    // Personal servers: SANITIZED records only — host, ports, protocols,
+    // REALITY public key. A password / SSH key is NEVER stored here.
+    servers: []
   };
 
   /* ---------------- local persistence (device only, no server) ---------------- */
@@ -57,7 +62,10 @@
   function save() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        version: 1, cfg: state.cfg, users: state.users, route: state.route, lab: state.lab
+        version: 1, cfg: state.cfg, users: state.users, route: state.route, lab: state.lab,
+        // Servers are re-sanitized on save, so a credential can never
+        // sneak into localStorage through any code path.
+        servers: state.servers.map(function (s) { return C.sanitizeServer(s, uuid); }).filter(Boolean)
       }));
     } catch (e) { /* storage full / private mode: panel still works in memory */ }
   }
@@ -74,6 +82,83 @@
     state.cfg = stored.cfg;
     state.route = stored.route;
     state.lab = stored.lab || [];
+    state.servers = stored.servers || [];
+  }
+
+  /* ---------------- backend (Cloudflare Worker) ----------------
+     cfg.worker is the Worker URL — the management + subscription
+     server AND the tunnel (its *.workers.dev host by default). The
+     admin token lives in its own localStorage key; it is never part
+     of backups or the saved state.
+     The Domain field (state.cfg.domain) is the TUNNEL address and is
+     sent to the Worker as ?domain=... so generated links use it: a
+     custom domain routed to this Worker, or a ProxyIP (clean
+     Cloudflare IP) when workers.dev is filtered. When it still holds
+     the placeholder value, no ?domain= is sent and the Worker uses
+     its own host (or its PROXYIP env var). When no Worker URL is set,
+     the panel works exactly as before in local-only mode. */
+  var BACKEND_TOKEN_KEY = "maximus-panel-backend-token";
+  var backendToken = "";
+  try { backendToken = localStorage.getItem(BACKEND_TOKEN_KEY) || ""; } catch (e) {}
+  var backend = { connected: false, error: null, syncing: false };
+  function backendBase() { return (state.cfg.worker || "").trim().replace(/\/+$/, ""); }
+  function backendApiBase() {
+    var prefix = (state.cfg.adminPath || "").trim().replace(/^\/+|\/+$/g, "");
+    return backendBase() + (prefix ? "/" + prefix : "");
+  }
+  function backendHeaders() { return { "Content-Type": "application/json", "Authorization": "Bearer " + backendToken }; }
+  function backendSubUrl(u) {
+    // The placeholder is "no override": let the Worker derive its own
+    // host (or PROXYIP) instead of baking a fake domain into links.
+    if (!state.cfg.domain || state.cfg.domain === "maximus.drfx.online") {
+      return backendBase() + "/sub/" + encodeURIComponent(u.id);
+    }
+    return backendBase() + "/sub/" + encodeURIComponent(u.id) + "?domain=" + encodeURIComponent(state.cfg.domain);
+  }
+  function currentSubUrl(u) { return backend.connected ? backendSubUrl(u) : C.subUrl(state.cfg, u); }
+  function renderBackendState() {
+    var el = $("backendState"); if (!el) return;
+    if (!backendBase()) { el.textContent = "حالت محلی — بک‌اند تنظیم نشده است"; return; }
+    if (backend.syncing) { el.textContent = "در حال اتصال به بک‌اند…"; return; }
+    if (backend.connected) { el.textContent = "✓ متصل به بک‌اند — کاربران از Worker خوانده می‌شوند"; return; }
+    el.textContent = "✕ بک‌اند در دسترس نیست" + (backend.error ? " — " + backend.error : "") + " — حالت محلی";
+  }
+  async function backendApi(path, opts) {
+    var res = await fetch(backendApiBase() + path, opts || {});
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+    return data;
+  }
+  function backendUserToLocal(u) {
+    var days = 3650; // expiry null = never expires
+    if (u.expiry) days = Math.max(0, Math.ceil((Date.parse(u.expiry) - Date.now()) / 86400000));
+    var quotaGB = Number(u.quotaGB) || 0;
+    var overQuota = quotaGB > 0 && (Number(u.usedBytes) || 0) >= quotaGB * 1e9;
+    return {
+      id: u.id, name: u.name, proto: u.protocol === "trojan" ? "trojan" : "vless",
+      quota: quotaGB, used: Math.round(((Number(u.usedBytes) || 0) / 1e9) * 10) / 10,
+      days: days, active: u.enabled !== false && !(u.expiry && Date.parse(u.expiry) <= Date.now()) && !overQuota
+    };
+  }
+  async function syncFromBackend(announce) {
+    if (!backendBase()) { backend.connected = false; backend.error = null; renderBackendState(); return false; }
+    if (!backendToken) { backend.connected = false; backend.error = "توکن مدیر وارد نشده است"; renderBackendState(); return false; }
+    backend.syncing = true; renderBackendState();
+    try {
+      var data = await backendApi("/api/users", { headers: backendHeaders() });
+      state.users = (data.users || []).map(backendUserToLocal);
+      if (state.subUser >= state.users.length) state.subUser = Math.max(0, state.users.length - 1);
+      backend.connected = true; backend.error = null;
+      await syncServersWithBackend();
+      renderAll();
+      if (announce) toast("به بک‌اند متصل شد ✓");
+      return true;
+    } catch (e) {
+      backend.connected = false; backend.error = e.message || "خطای اتصال";
+      if (announce) toast("اتصال به بک‌اند نشد: " + backend.error);
+      return false;
+    } finally { backend.syncing = false; renderBackendState(); }
   }
 
   /* ---------------- theme: system / light / dark ---------------- */
@@ -152,6 +237,37 @@
   });
 
   /* ---------------- users ---------------- */
+  // Node options: the Worker tunnel plus every registered personal
+  // server. A server that is not ready yet is still listed (marked)
+  // so a user can be assigned to it before the install finishes.
+  function nodeOptions(u) {
+    var cur = (u && u.node) || "worker";
+    var html = '<option value="worker"' + (cur === "worker" ? " selected" : "") + ">تونل Worker</option>";
+    state.servers.forEach(function (s) {
+      var v = "server:" + s.id;
+      html += '<option value="' + v + '"' + (cur === v ? " selected" : "") + ">" + esc(s.name) + (s.status === "ready" ? "" : " (نصب‌نشده)") + "</option>";
+    });
+    return html;
+  }
+  function renderNodeOptions() {
+    var sel = $("nuNode");
+    if (!sel) return;
+    var cur = sel.value || "worker";
+    sel.innerHTML = nodeOptions({ node: cur });
+    syncDD(sel);
+  }
+  function setUserNode(i, node) {
+    var u = state.users[i];
+    if (!u) return;
+    var resolved = C.resolveNode({ node: node }, state.servers);
+    if (resolved.fallback && resolved.reason === "server-missing") { toast("این سرور دیگر ثبت نیست — مسیر روی تونل Worker ماند"); node = "worker"; }
+    u.node = node;
+    if (backend.connected) {
+      backendApi("/api/users/" + encodeURIComponent(u.id), { method: "PATCH", headers: backendHeaders(), body: JSON.stringify({ node: node }) })
+        .then(function () { renderAll(); toast("مسیر «" + u.name + "» عوض شد"); })
+        .catch(function (err) { toast("خطای بک‌اند: " + err.message); renderAll(); });
+    } else { renderAll(); toast("مسیر «" + u.name + "» عوض شد"); }
+  }
   function renderUsers() {
     var q = ($("userSearch").value || "").trim();
     var tb = $("usersBody"); tb.innerHTML = "";
@@ -167,6 +283,7 @@
         '<td data-label="مصرف / حجم"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + faNum(u.used) + " از " + faNum(u.quota) + " GB</span></div></td>" +
         '<td data-label="اعتبار">' + (u.days > 0 ? faNum(u.days) + " روز" : '<span class="pill off">پایان‌یافته</span>') + "</td>" +
         '<td data-label="وضعیت"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="فعال/غیرفعال کردن ' + esc(u.name) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
+        '<td data-label="مسیر"><select class="nodeSel" data-i="' + i + '" aria-label="مسیر اتصال ' + esc(u.name) + '">' + nodeOptions(u) + "</select></td>" +
         '<td data-label="عملیات"><div class="acts">' +
         '<button class="iconbtn" title="کپی لینک کانفیگ" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
         '<button class="iconbtn" title="مشاهده اشتراک" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
@@ -175,14 +292,33 @@
       tb.appendChild(tr);
     });
     $("usersEmpty").hidden = shown > 0;
+    tb.querySelectorAll("select.nodeSel").forEach(function (sel) {
+      enhanceSelect(sel);
+      sel.addEventListener("change", function () { setUserNode(Number(sel.getAttribute("data-i")), sel.value); });
+    });
     tb.querySelectorAll("button[data-act]").forEach(function (b) {
       b.addEventListener("click", function () {
         var i = Number(b.getAttribute("data-i")), act = b.getAttribute("data-act"), u = state.users[i];
         if (!u) return;
-        if (act === "toggle") { u.active = !u.active; renderAll(); toast(u.active ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); }
-        if (act === "copy") { copyText(C.userLink(state.cfg, u), "کانفیگ " + u.name + " کپی شد ✓"); }
+        if (act === "toggle") {
+          if (backend.connected) {
+            var next = !u.active;
+            backendApi("/api/users/" + encodeURIComponent(u.id), { method: "PATCH", headers: backendHeaders(), body: JSON.stringify({ enabled: next }) })
+              .then(function () { return syncFromBackend(); })
+              .then(function () { toast(next ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); })
+              .catch(function (err) { toast("خطای بک‌اند: " + err.message); });
+          } else { u.active = !u.active; renderAll(); toast(u.active ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); }
+        }
+        if (act === "copy") { copyText(currentUserLinks(u).vless, "کانفیگ " + u.name + " کپی شد ✓"); }
         if (act === "sub") { state.subUser = i; renderSub(); showPage("sub"); }
         if (act === "del") {
+          if (backend.connected) {
+            backendApi("/api/users/" + encodeURIComponent(u.id), { method: "DELETE", headers: backendHeaders() })
+              .then(function () { return syncFromBackend(); })
+              .then(function () { toast("از لژیون حذف شد"); })
+              .catch(function (err) { toast("خطای بک‌اند: " + err.message); });
+            return;
+          }
           state.users.splice(i, 1);
           if (i < state.subUser) state.subUser--;
           if (state.subUser >= state.users.length) state.subUser = Math.max(0, state.users.length - 1);
@@ -214,10 +350,20 @@
     e.preventDefault();
     var name = $("nuName").value.trim();
     if (!name) { toast("نام گلادیاتور را وارد کن"); return; }
+    if (backend.connected) {
+      var days = Number($("nuDays").value) || 0;
+      var expiry = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null;
+      backendApi("/api/users", { method: "POST", headers: backendHeaders(), body: JSON.stringify({ name: name, protocol: $("nuProto").value, quotaGB: Number($("nuQuota").value) || 0, expiry: expiry, node: $("nuNode").value || "worker" }) })
+        .then(function () { $("nuName").value = ""; return syncFromBackend(); })
+        .then(function () { toast("گلادیاتور «" + name + "» به میدان آمد ⚔"); })
+        .catch(function (err) { toast("خطای بک‌اند: " + err.message); });
+      return;
+    }
     var nu = C.sanitizeUser({
       id: uuid(), name: name, proto: $("nuProto").value,
       quota: Number($("nuQuota").value), used: 0,
-      days: Number($("nuDays").value), active: true
+      days: Number($("nuDays").value), active: true,
+      node: $("nuNode").value || "worker"
     }, uuid);
     if (!nu) return;
     state.users.push(nu);
@@ -260,6 +406,22 @@
       return true;
     } catch (e) { return false; }
   }
+  // The link a user actually connects with depends on their node:
+  // Worker tunnel -> the panel/Worker link; personal server -> the
+  // server's own links (VLESS/Trojan, plus REALITY/Hysteria2 lines).
+  function currentUserLinks(u) {
+    var resolved = C.resolveNode(u, state.servers);
+    if (resolved.kind === "server") {
+      var links = C.buildServerLinks(resolved.server, u);
+      var extra = [links.reality, links.hysteria2].filter(Boolean).join("\n");
+      return {
+        sub: "کانفیگ مستقیم سرور «" + resolved.server.name + "» — لینک اشتراک Worker برای این کاربر نیست" + (resolved.degraded ? " (سرور هنوز آماده نیست؛ تا آماده‌شدن، از همین لینک‌ها استفاده نکن)" : ""),
+        vless: links.vless, trojan: links.trojan + (extra ? "\n" + extra : ""),
+        qrText: links.vless
+      };
+    }
+    return { sub: currentSubUrl(u), vless: C.vlessLink(state.cfg, u), trojan: C.trojanLink(state.cfg, u), qrText: currentSubUrl(u) };
+  }
   function renderSub() {
     renderSubSel();
     var u = state.users[state.subUser];
@@ -274,10 +436,11 @@
     }
     $("subUserSel").value = String(state.subUser);
     syncDD($("subUserSel"));
-    box.textContent = C.subUrl(state.cfg, u);
-    $("vlessLink").textContent = C.vlessLink(state.cfg, u);
-    $("trojanLink").textContent = C.trojanLink(state.cfg, u);
-    if (drawQr(cv, C.subUrl(state.cfg, u))) {
+    var links = currentUserLinks(u);
+    box.textContent = links.sub;
+    $("vlessLink").textContent = links.vless;
+    $("trojanLink").textContent = links.trojan;
+    if (drawQr(cv, links.qrText)) {
       $("qrFallback").hidden = true; cv.style.display = "";
     } else {
       cv.style.display = "none";
@@ -285,9 +448,9 @@
     }
   }
   $("subUserSel").addEventListener("change", function () { state.subUser = Number(this.value); renderSub(); });
-  $("copySub").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(C.subUrl(state.cfg, u), "لینک اشتراک کپی شد ✓"); });
-  $("copyVless").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(C.vlessLink(state.cfg, u), "کانفیگ VLESS کپی شد ✓"); });
-  $("copyTrojan").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(C.trojanLink(state.cfg, u), "کانفیگ Trojan کپی شد ✓"); });
+  $("copySub").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).sub, "لینک اشتراک کپی شد ✓"); });
+  $("copyVless").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).vless, "کانفیگ VLESS کپی شد ✓"); });
+  $("copyTrojan").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(currentUserLinks(u).trojan, "کانفیگ Trojan کپی شد ✓"); });
 
   /* ---------------- WARP workshop ---------------- */
   $("genWarp").addEventListener("click", function () {
@@ -312,7 +475,10 @@
   function renderCfg() {
     $("cfgDomain").value = state.cfg.domain; $("cfgPort").value = state.cfg.port;
     $("cfgPath").value = state.cfg.path; $("cfgWorker").value = state.cfg.worker;
+    $("cfgBackendToken").value = backendToken;
+    $("cfgAdminPath").value = state.cfg.adminPath || "";
     $("cfgBase").textContent = C.baseUrl(state.cfg) + "/" + state.cfg.path + "/…";
+    renderBackendState();
   }
   $("applyCfg").addEventListener("click", function () {
     var d = C.normalizeDomain($("cfgDomain").value);
@@ -321,7 +487,15 @@
     state.cfg.port = C.clampInt($("cfgPort").value, 1, 65535, 443);
     state.cfg.path = $("cfgPath").value.trim().replace(/^\/+|\/+$/g, "") || "sub";
     state.cfg.worker = $("cfgWorker").value.trim().slice(0, 200);
+    state.cfg.adminPath = $("cfgAdminPath").value.trim().replace(/^\/+|\/+$/g, "").slice(0, 64);
+    backendToken = $("cfgBackendToken").value.trim();
+    try { localStorage.setItem(BACKEND_TOKEN_KEY, backendToken); } catch (e) {}
     renderCfg(); renderSub(); save(); toast("طومارها با نشانی تازه صادر شدند ✓");
+    if (backendBase()) syncFromBackend();
+  });
+  $("testBackend").addEventListener("click", function () {
+    if (!backendBase()) { toast("اول نشانی Worker را وارد کن"); return; }
+    syncFromBackend(true);
   });
 
   /* ---------------- network lab ---------------- */
@@ -421,6 +595,9 @@
     var data = {
       app: "Maximus Panel", version: 1, exportedAt: new Date().toISOString(),
       cfg: state.cfg, users: state.users, route: state.route, lab: state.lab,
+      // Servers are re-sanitized: host/ports/protocols only — a password
+      // or private key can never end up in a backup file.
+      servers: state.servers.map(function (s) { return C.sanitizeServer(s, uuid); }).filter(Boolean),
       warp: state.warp ? { mode: state.warp.mode, name: state.warp.name } : null // keys are never backed up
     };
     download("maximus-backup.json", JSON.stringify(data, null, 2), "application/json");
@@ -434,6 +611,7 @@
         var d = C.validateBackup(JSON.parse(rd.result), uuid);
         if (!d) throw new Error("bad");
         state.users = d.users; state.cfg = d.cfg; state.route = d.route; state.lab = d.lab || [];
+        state.servers = d.servers || [];
         state.subUser = 0; state.warp = null; // keys are never restored from a file
         $("warpOut").textContent = "; هنوز تونلی ضرب نشده است.\n; شیوه را برگزین و «ضرب کن» را بزن.";
         $("copyWarp").disabled = true; $("dlWarp").disabled = true;
@@ -449,6 +627,218 @@
         renderAll(); renderLabLog(); buildRoute(); save();
         toast("پشتیبان بازیابی شد ✓");
       } catch (e) { toast("این فایل، پشتیبان معتبر ماکسیموس نیست"); }
+    };
+    rd.readAsText(f); this.value = "";
+  });
+
+  /* ---------------- personal servers (SMART connect) ----------------
+   * The panel can NEVER SSH and NEVER stores a server password:
+   * - the password lives in `pendingServerPassword` (memory only) for
+   *   the one bridge install, then is cleared; it is never saved,
+   *   never backed up, never sent to the Worker.
+   * - the bridge is a localhost-only program (server/connector.mjs)
+   *   the user runs once on their own PC; the panel talks to it at
+   *   127.0.0.1 with a one-time token (also memory-only).
+   * - without a bridge, the panel exports a job file (no credentials)
+   *   and the user runs the connector once by hand, then imports the
+   *   result file back. The REALITY private key in that result is
+   *   shown once and never stored. */
+  var pendingServerPassword = "";
+  var BRIDGE_TOKEN_KEY = "maximus-panel-bridge-token";
+  var bridgeToken = "";
+  try { bridgeToken = sessionStorage.getItem(BRIDGE_TOKEN_KEY) || ""; } catch (e) {}
+  function bridgeBase() { return ($("srvBridgeUrl").value || "").trim().replace(/\/+$/, ""); }
+  function bridgeHeaders() { return { "Content-Type": "application/json", "X-Maximus-Token": bridgeToken }; }
+  async function bridgeFetch(path, opts, timeoutMs) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 15000);
+    try {
+      var res = await fetch(bridgeBase() + path, Object.assign({}, opts || {}, { signal: ctrl.signal }));
+      var data = null; try { data = await res.json(); } catch (e) {}
+      if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+      return data;
+    } finally { clearTimeout(timer); }
+  }
+  function serverJobFor(srv) {
+    var users = state.users.filter(function (u) { return u.node === "server:" + srv.id; });
+    var xrayCfg = C.buildXrayServerConfig(srv, users);
+    return {
+      app: "Maximus Panel", version: 1,
+      server: C.sanitizeServer(srv, uuid),
+      users: users.map(function (u) { return { id: u.id, name: u.name, proto: u.proto }; }),
+      scriptText: C.buildServerInstallScript(srv, xrayCfg)
+    };
+  }
+  function renderServers() {
+    var box = $("srvList");
+    $("srvEmpty").hidden = state.servers.length > 0;
+    if (!state.servers.length) { box.innerHTML = ""; return; }
+    var html = '<div class="tblwrap"><table><thead><tr><th>سرور</th><th>آدرس</th><th>پروتکل‌ها</th><th>وضعیت</th><th>کاربران</th><th>عملیات</th></tr></thead><tbody>';
+    state.servers.forEach(function (s) {
+      var usersHere = state.users.filter(function (u) { return u.node === "server:" + s.id; }).length;
+      var protos = ["VLESS", "Trojan"];
+      if (s.protocols.reality) protos.push("REALITY");
+      if (s.protocols.hysteria2) protos.push("Hysteria2");
+      var pill = s.status === "ready" ? '<span class="pill ok">آماده</span>' :
+        s.status === "installing" ? '<span class="pill warn">در حال نصب…</span>' :
+        s.status === "error" ? '<span class="pill off">خطا</span>' :
+        s.status === "offline" ? '<span class="pill off">آفلاین</span>' : '<span class="pill warn">در انتظار نصب</span>';
+      html += "<tr><td class='cell-main'><b>" + esc(s.name) + "</b><br><span class='hint'>" + esc(s.username) + " · SSH :" + s.sshPort + " · " + (s.auth === "key" ? "کلید SSH" : "رمز (ذخیره نشده)") + "</span></td>" +
+        "<td data-label='آدرس'><span class='mono ltr' style='font-size:12.5px'>" + esc(s.host) + ":" + s.port + "</span></td>" +
+        "<td data-label='پروتکل‌ها'>" + protos.join(" · ") + "</td>" +
+        "<td data-label='وضعیت'>" + pill + (s.xrayVersion ? "<br><span class='hint'>" + esc(s.xrayVersion) + "</span>" : "") + "</td>" +
+        "<td data-label='کاربران'>" + faNum(usersHere) + "</td>" +
+        "<td data-label='عملیات'><div class='acts'>" +
+        '<button class="btn small" data-srv-act="install" data-srv="' + s.id + '">نصب / بررسی</button>' +
+        '<button class="btn small ghost" data-srv-act="job" data-srv="' + s.id + '">دانلود job</button>' +
+        '<button class="btn small ghost" data-srv-act="del" data-srv="' + s.id + '">حذف</button>' +
+        "</div></td></tr>";
+    });
+    box.innerHTML = html + "</tbody></table></div>";
+    box.querySelectorAll("button[data-srv-act]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-srv"), act = b.getAttribute("data-srv-act");
+        var srv = state.servers.filter(function (s) { return s.id === id; })[0];
+        if (!srv) return;
+        if (act === "job") { download("maximus-server-job.json", JSON.stringify(serverJobFor(srv), null, 2), "application/json"); toast("فایل شغل دانلود شد — رمز را فقط موقع اجرا وارد کن"); }
+        if (act === "del") { removeServer(srv); }
+        if (act === "install") { installServer(srv); }
+      });
+    });
+  }
+  function removeServer(srv) {
+    state.servers = state.servers.filter(function (s) { return s.id !== srv.id; });
+    // Users on the removed server fall back to the Worker tunnel.
+    state.users.forEach(function (u) { if (u.node === "server:" + srv.id) u.node = "worker"; });
+    if (backend.connected) {
+      backendApi("/api/servers/" + encodeURIComponent(srv.id), { method: "DELETE", headers: backendHeaders() }).catch(function () {});
+    }
+    renderAll(); renderServers(); toast("سرور «" + srv.name + "» حذف شد — کاربرانش به تونل Worker برگشتند");
+  }
+  async function installServer(srv) {
+    if (!bridgeBase()) {
+      $("srvFormHint").textContent = "پل اتصال‌دهنده تنظیم نشده است — فایل شغل را دانلود کن و connector را یک بار روی کامپیوتر خودت اجرا کن، بعد نتیجه را وارد کن.";
+      toast("پل تنظیم نشده — از نصب دستی استفاده کن");
+      return;
+    }
+    srv.status = "installing"; renderServers();
+    try {
+      var job = serverJobFor(srv);
+      if (srv._keyPath) job.server.keyPath = srv._keyPath; // local path, only meaningful to the local connector
+      var result = await bridgeFetch("/install", { method: "POST", headers: bridgeHeaders(), body: JSON.stringify({ job: job, password: pendingServerPassword, scriptText: job.scriptText }) }, 300000);
+      srv.status = "ready";
+      srv.installedAt = new Date().toISOString();
+      srv.xrayVersion = result.xrayVersion || srv.xrayVersion || "";
+      if (result.realityKeys) {
+        srv.realityPublicKey = result.realityKeys.publicKey;
+        $("srvFormHint").textContent = "نصب کامل شد ✓ کلید خصوصی REALITY را همین حالا از خروجی اتصال‌دهنده ذخیره کن — در پنل ذخیره نمی‌شود.";
+      }
+      pendingServerPassword = "";
+      renderAll(); renderServers();
+      toast("سرور «" + srv.name + "» آماده شد ✓");
+      syncServerToBackend(srv);
+    } catch (e) {
+      srv.status = "error"; renderServers();
+      toast("نصب سرور نشد: " + (e.message || "خطای پل"));
+    }
+  }
+  async function syncServerToBackend(srv) {
+    if (!backend.connected) return;
+    try {
+      await backendApi("/api/servers", { method: "POST", headers: backendHeaders(), body: JSON.stringify(C.sanitizeServer(srv, uuid)) });
+    } catch (e) { /* a missing server on the Worker is not fatal: the panel still works locally */ }
+  }
+  async function syncServersWithBackend() {
+    if (!backend.connected) return;
+    try {
+      var data = await backendApi("/api/servers", { headers: backendHeaders() });
+      var remote = data.servers || [];
+      remote.forEach(function (rs) {
+        var local = state.servers.filter(function (s) { return s.id === rs.id; })[0];
+        if (local) { local.status = rs.status || local.status; local.xrayVersion = rs.xrayVersion || local.xrayVersion; }
+        else state.servers.push(C.sanitizeServer(rs, uuid));
+      });
+      for (var i = 0; i < state.servers.length; i++) {
+        if (!remote.some(function (rs) { return rs.id === state.servers[i].id; })) {
+          try { await backendApi("/api/servers", { method: "POST", headers: backendHeaders(), body: JSON.stringify(C.sanitizeServer(state.servers[i], uuid)) }); } catch (e) {}
+        }
+      }
+      renderServers(); renderNodeOptions();
+    } catch (e) { /* servers stay local-only if the Worker has no registry */ }
+  }
+  $("addServerForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var host = C.normalizeDomain($("srvHost").value);
+    if (!C.isValidDomain(host)) { toast("آدرس سرور معتبر نیست — دامنه یا IPv4 وارد کن"); return; }
+    var username = $("srvUser").value.trim();
+    if (!/^[a-z_][a-z0-9_-]{0,31}$/i.test(username)) { toast("نام کاربری SSH معتبر نیست"); return; }
+    var auth = $("srvAuth").value;
+    var password = $("srvPassword").value;
+    if (auth === "password" && !password) { toast("رمز SSH را وارد کن — فقط برای همین نشست، ذخیره نمی‌شود"); return; }
+    if (auth === "key" && !password) { toast("مسیر کلید خصوصی SSH را وارد کن (مثلاً ~/.ssh/id_ed25519)"); return; }
+    var draft = C.sanitizeServer({
+      id: uuid(), name: $("srvName").value.trim(), host: host,
+      port: Number($("srvPort").value), sshPort: Number($("srvSshPort").value),
+      username: username, auth: auth, status: "pending",
+      protocols: { vless: true, trojan: true, reality: $("srvReality").checked, hysteria2: $("srvHysteria").checked },
+      hysteriaPort: 8443
+    }, uuid);
+    if (!draft) { toast("اطلاعات سرور کامل نیست"); return; }
+    // The credential lives ONLY in this variable, in memory, until the
+    // one bridge install below — it is never saved or backed up.
+    pendingServerPassword = auth === "password" ? password : "";
+    draft._keyPath = auth === "key" ? password : undefined;
+    state.servers.push(draft);
+    $("srvPassword").value = "";
+    $("srvFormHint").textContent = "سرور «" + draft.name + "» ثبت شد (در انتظار نصب). " +
+      (bridgeBase() ? "در حال تلاش برای نصب خودکار از طریق پل…" : "فایل شغل را دانلود کن و connector را یک بار روی کامپیوتر خودت اجرا کن.");
+    renderAll(); renderServers(); renderNodeOptions();
+    if (bridgeBase()) installServer(draft);
+  });
+  $("srvCheckBridge").addEventListener("click", async function () {
+    bridgeToken = $("srvBridgeToken").value.trim();
+    try { sessionStorage.setItem(BRIDGE_TOKEN_KEY, bridgeToken); } catch (e) {}
+    if (!bridgeBase()) { $("srvBridgeStatus").textContent = "نشانی پل وارد نشده است"; return; }
+    $("srvBridgeStatus").textContent = "در حال بررسی…";
+    try {
+      await bridgeFetch("/health", {}, 5000);
+      $("srvBridgeStatus").textContent = "✓ پل در دسترس است — نصب از داخل پنل انجام می‌شود";
+      toast("پل اتصال‌دهنده در دسترس است ✓");
+    } catch (e) {
+      $("srvBridgeStatus").textContent = "✕ پل در دسترس نیست — " + (e.message || "خطا") + ". مطمئن شو connector با --serve در حال اجراست.";
+    }
+  });
+  $("srvDownloadJob").addEventListener("click", function () {
+    var srv = state.servers.filter(function (s) { return s.status === "pending" || s.status === "error"; })[0] || state.servers[0];
+    if (!srv) { toast("اول یک سرور ثبت کن"); return; }
+    download("maximus-server-job.json", JSON.stringify(serverJobFor(srv), null, 2), "application/json");
+    toast("فایل شغل دانلود شد — رمز را فقط موقع اجرا وارد کن");
+  });
+  $("srvDownloadScript").addEventListener("click", function () {
+    var srv = state.servers.filter(function (s) { return s.status === "pending" || s.status === "error"; })[0] || state.servers[0];
+    if (!srv) { toast("اول یک سرور ثبت کن"); return; }
+    var users = state.users.filter(function (u) { return u.node === "server:" + srv.id; });
+    download("maximus-install-" + srv.id.slice(0, 8) + ".sh", C.buildServerInstallScript(srv, C.buildXrayServerConfig(srv, users)), "text/x-shellscript");
+    toast("اسکریپت نصب دانلود شد");
+  });
+  $("srvImportFile").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var d = JSON.parse(rd.result);
+        var srv = C.sanitizeServer(d.server || d, uuid);
+        if (!srv) throw new Error("bad");
+        if (d.realityPrivateKey) {
+          $("srvFormHint").textContent = "⚠ کلید خصوصی REALITY در فایل نتیجه بود — آن را همین حالا در جای امنی ذخیره کن و فایل را حذف کن. این کلید در پنل ذخیره نمی‌شود.";
+        }
+        var existing = state.servers.filter(function (s) { return s.id === srv.id; })[0];
+        if (existing) { var keep = existing.status; Object.assign(existing, srv); existing.status = srv.status === "pending" ? keep : srv.status; }
+        else state.servers.push(srv);
+        renderAll(); renderServers(); renderNodeOptions();
+        syncServerToBackend(srv);
+        toast("سرور «" + srv.name + "» وارد شد ✓");
+      } catch (e) { toast("این فایل، نتیجه‌ی معتبر نصب سرور نیست"); }
     };
     rd.readAsText(f); this.value = "";
   });
@@ -549,7 +939,7 @@
 
   /* ---------------- init ---------------- */
   document.querySelectorAll("select").forEach(enhanceSelect);
-  function renderAll() { renderUsers(); renderSub(); save(); }
+  function renderAll() { renderUsers(); renderSub(); renderServers(); renderNodeOptions(); save(); }
   applyTheme();
   renderCfg();
   // Restore the saved routing form before buildRoute() regenerates it,
@@ -560,6 +950,8 @@
     $("chainIn").value = (stored.route.chainProxy || []).join("\n");
   }
   renderAll(); renderLabLog(); buildRoute(); renderAdvice();
+  if (bridgeToken) { $("srvBridgeToken").value = bridgeToken; $("srvBridgeStatus").textContent = "توکن پل از نشست قبل برگردانده شد — «بررسی پل» را بزن"; }
+  if (backendBase()) syncFromBackend(); // reconnect silently when a Worker is configured
   document.querySelectorAll("select").forEach(function (s) { if (s._ddSync) s._ddSync(); });
   showPage("dash");
 })();

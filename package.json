@@ -1,5 +1,5 @@
 {
-  "description": "Maximus Panel — Roman gladiator themed VPN connection panel (galactic-blue light/dark, liquid glass). Persian RTL, static, no backend.",
+  "description": "Maximus Panel — Roman gladiator themed VPN connection panel (galactic-blue light/dark, liquid glass). Persian RTL. Static front-end + optional Cloudflare Worker backend (worker/) for user management and subscriptions.",
   "devDependencies": {
     "jsdom": "^31.0.1",
     "playwright": "^1.49.1"
@@ -12,10 +12,11 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check src/app.js && node --check src/lib/core.js && node --check src/lib/x25519.js && node --check scripts/build.mjs && node --check scripts/serve.mjs && node --check scripts/e2e.mjs",
+    "check": "node --check src/app.js && node --check src/lib/core.js && node --check src/lib/x25519.js && node --check scripts/build.mjs && node --check scripts/serve.mjs && node --check scripts/e2e.mjs && node --check server/connector.mjs && node --check tests/server.test.mjs && node --check worker/tests/servers.test.mjs && node --check worker/tests/worker.test.mjs && node --check worker/tests/tunnel.test.mjs && node -e \"import('./worker/worker.js').then(()=>console.log('worker.js ok'))\"",
     "dev": "node scripts/serve.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node --test tests/core.test.mjs tests/x25519.test.mjs tests/build.test.mjs tests/dom.test.mjs",
+    "test": "node --test tests/core.test.mjs tests/x25519.test.mjs tests/build.test.mjs tests/dom.test.mjs tests/server.test.mjs worker/tests/worker.test.mjs worker/tests/tunnel.test.mjs worker/tests/servers.test.mjs",
+    "test:worker": "node --test worker/tests/worker.test.mjs worker/tests/tunnel.test.mjs worker/tests/servers.test.mjs",
     "test:e2e": "node scripts/e2e.mjs"
   },
   "version": "1.0.0"
