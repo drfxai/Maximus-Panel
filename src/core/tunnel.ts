@@ -170,12 +170,28 @@ function parseHostPort(spec: string, defPort: number): { hostname: string; port:
   return { hostname: host, port };
 }
 
+// YouTube signs every video URL with the IP that loaded the page (…&ip=…). A Worker's
+// direct egress IP changes from one connection to the next (and between IPv4 and IPv6),
+// so googlevideo.com answers 403 and the page loads while videos never play. These hosts
+// therefore leave through one fixed exit first: a PROXYIP relay, else the NAT64 gateway.
+const STICKY_EXIT = /(^|\.)(youtube\.com|youtu\.be|googlevideo\.com|ytimg\.com|ggpht\.com|youtube-nocookie\.com|youtubei\.googleapis\.com|youtube\.googleapis\.com|withyoutube\.com)$/i;
+export function needsStickyExit(host: string): boolean {
+  return STICKY_EXIT.test(host.replace(/\.$/, ''));
+}
+
 export function buildCandidates(req: ProxyRequest, opts: Pick<TunnelOptions, 'proxyIPs' | 'nat64' | 'dohURL' | 'fetcher'>): Candidate[] {
+  const list = buildCandidatesRaw(req, opts);
+  if (req.addressType !== 'domain' || !needsStickyExit(req.address) || list.length < 2) return list;
+  // Fixed exit first; direct stays as the last resort.
+  return [...list.slice(1), list[0]];
+}
+
+function buildCandidatesRaw(req: ProxyRequest, opts: Pick<TunnelOptions, 'proxyIPs' | 'nat64' | 'dohURL' | 'fetcher'>): Candidate[] {
   const host = req.addressType === 'ipv6' ? `[${req.address}]` : req.address;
   const list: Candidate[] = [{ label: 'direct', resolve: async () => ({ hostname: host, port: req.port }) }];
   const relays = opts.proxyIPs.filter(Boolean).slice();
-  // Spread load across relays.
-  for (let i = relays.length - 1; i > 0; i--) {
+  // Spread load across relays (except for sticky-exit hosts, which must keep one exit).
+  if (!needsStickyExit(req.address)) for (let i = relays.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [relays[i], relays[j]] = [relays[j], relays[i]];
   }

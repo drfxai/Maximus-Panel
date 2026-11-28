@@ -306,3 +306,15 @@ test('tunnel: VLESS XUDP (mux) DNS is answered via DoH; QUIC session is ended at
   assert.deepEqual([...all.subarray(2, 8)], [0, 4, 0, 1, 3, 0]);
   assert.deepEqual([...all.subarray(8)], [0, 12, 0, 0, 2, 1, 2, 0, 53, 1, 8, 8, 8, 8, 0, 4, 0x12, 0x34, 0x81, 0x80]);
 });
+
+test('YouTube hosts leave through a fixed exit (NAT64) before direct', async () => {
+  const { buildCandidates, needsStickyExit } = await import('../src/core/tunnel.ts');
+  assert.ok(needsStickyExit('rr4---sn-vgqsrnld.googlevideo.com'));
+  assert.ok(needsStickyExit('www.youtube.com'));
+  assert.ok(!needsStickyExit('telegram.org'));
+  const mk = (address: string) => ({ protocol: 'vless', credential: '', command: 'tcp', addressType: 'domain', address, port: 443, payload: new Uint8Array(0), version: 0 }) as any;
+  const opts = { proxyIPs: [], nat64: { enabled: true, prefix: '2a01:4f9:c010:3f02:64::' }, dohURL: 'https://doh.test/dns-query' };
+  assert.equal(buildCandidates(mk('www.youtube.com'), opts)[0].label, 'nat64');
+  assert.equal(buildCandidates(mk('www.youtube.com'), opts).at(-1)!.label, 'direct');
+  assert.equal(buildCandidates(mk('telegram.org'), opts)[0].label, 'direct');
+});

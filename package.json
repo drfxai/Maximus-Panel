@@ -6,7 +6,7 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && wrangler dev",
     "deploy": "node scripts/build.mjs && wrangler deploy",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
+    "typecheck": "node scripts/build.mjs && tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "e2e": "node test/e2e.mjs"
   },
