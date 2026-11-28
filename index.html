@@ -9,8 +9,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script>
+/**
+ * Minified by jsDelivr using Terser v5.37.0.
+ * Original file: /npm/qrcode-generator@1.4.4/qrcode.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+//# sourceMappingURL=/sm/26b4b0d0b1e283d6b3ec9857ac597d7a60c76ac17be1ef4c965f03086de426bb.map
+</script>
     <style>
+
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       * { box-sizing: border-box; }
       ::selection{ background:rgba(59,130,246,.35); }
@@ -40,8 +50,30 @@
         --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:26px;
         --hero-shade:linear-gradient(180deg, rgba(4,12,44,.10) 0%, rgba(6,18,64,.30) 52%, rgba(3,10,42,.62) 100%);
       }
+      :root[data-theme="dark"]{
+          --bg:#03081d; --bg2:#02040f;
+          --surface:#0a173c;
+          --ink:#e9efff; --ink-soft:#9db0dc;
+          --accent:#7db4ff; --accent-2:#93c5fd; --accent-deep:#0b1e4d;
+          --gold:#f0b64f; --gold-2:#f5c86e;
+          --green:#5fd598; --green-soft:rgba(34,197,94,.15);
+          --amber:#f5bc4d; --amber-soft:rgba(245,158,11,.16);
+          --off:#93c5fd; --off-soft:rgba(96,165,250,.16);
+          --code-bg:#01040f; --code-ink:#c8dcff;
+          --glass:linear-gradient(155deg, rgba(147,197,253,.17), rgba(59,130,246,.06) 54%, rgba(147,197,253,.11));
+          --glass-pop:linear-gradient(155deg, rgba(26,50,114,.97), rgba(9,22,58,.96) 54%, rgba(15,34,84,.97));
+          --glass-soft:linear-gradient(155deg, rgba(147,197,253,.12), rgba(59,130,246,.045));
+          --glass-edge:rgba(147,197,253,.38);
+          --field-bg:rgba(8,20,54,.52);
+          --line:rgba(147,197,253,.16);
+          --shadow-card:0 16px 40px rgba(0,0,10,.5), inset 0 1px 0 rgba(191,219,254,.34), inset 0 -1px 0 rgba(147,197,253,.10);
+          --shadow-pop:0 22px 52px rgba(0,0,10,.6), inset 0 1px 0 rgba(191,219,254,.4);
+          --ring:0 0 0 3px rgba(147,197,253,.30);
+          --star1:rgba(255,255,255,.85); --star2:rgba(147,197,253,.55);
+      }
+      /* No explicit choice: follow the OS preference. */
       @media (prefers-color-scheme: dark){
-        :root{
+        :root:not([data-theme]){
           --bg:#03081d; --bg2:#02040f;
           --surface:#0a173c;
           --ink:#e9efff; --ink-soft:#9db0dc;
@@ -203,7 +235,7 @@
       }
       .stat{ text-align:center; padding:22px 10px 16px; transition:transform .25s ease, box-shadow .25s ease; }
       .stat::after{
-        content:""; position:absolute; top:11px; inset-inline:50%; transform:translateX(50%);
+        content:""; position:absolute; top:11px; left:50%; transform:translateX(-50%);
         width:42px; height:4px; border-radius:99px;
         background:linear-gradient(90deg, transparent, var(--accent-2), transparent); opacity:.85;
       }
@@ -312,7 +344,7 @@
 
       /* ================= switch ================= */
       .switch{
-        width:46px; height:26px; border-radius:99px; padding:0; flex:0 0 auto; cursor:pointer; position:relative;
+        width:46px; height:26px; min-height:0; border-radius:99px; padding:0; flex:0 0 auto; cursor:pointer; position:relative;
         background:var(--glass-soft); border:1px solid var(--glass-edge);
         -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
         box-shadow:inset 0 2px 5px rgba(9,30,92,.18);
@@ -420,7 +452,7 @@
 
       /* ================= misc ================= */
       .toast{
-        position:fixed; bottom:22px; inset-inline-start:50%; transform:translateX(50%) translateY(20px);
+        position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px);
         background:rgba(4,12,44,.92); color:#dbeafe; padding:10px 24px; border-radius:999px;
         font-size:14px; font-weight:700; text-align:center; max-width:88vw; z-index:60;
         opacity:0; pointer-events:none; transition:.25s ease;
@@ -428,7 +460,7 @@
         -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
         box-shadow:0 16px 36px rgba(0,0,20,.45), inset 0 1px 0 rgba(191,219,254,.4);
       }
-      .toast.show{ opacity:1; transform:translateX(50%) translateY(0); }
+      .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
       .empty{ text-align:center; color:var(--ink-soft); padding:26px 10px; font-size:14px; }
       .helmet-band{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
       .helmet-band img{ width:210px; height:140px; object-fit:cover; border-radius:var(--r-md); border:1px solid var(--glass-edge); box-shadow:0 10px 24px rgba(9,30,92,.18); }
@@ -475,7 +507,22 @@
         section.page.on{ animation:none; }
         .switch::after, .toast, .btn, .iconbtn, .stat, nav button, .dd-menu, .dd-btn, .dd-btn svg, .dd-menu li{ transition:none; }
       }
-    </style>
+    
+      /* Theme toggle button in the sidebar */
+      .theme-toggle{
+        width:100%; margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px;
+        font:inherit; font-size:13.5px; font-weight:700; cursor:pointer; border-radius:999px; padding:8px 14px;
+        background:var(--glass-soft); border:1px solid var(--glass-edge); color:var(--ink);
+        -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.45);
+      }
+      .theme-toggle:hover{ background:var(--glass); }
+
+      @media (max-width: 900px){
+        body, body::before{ background-attachment:scroll; }
+      }
+
+</style>
   </head>
   <body>
     <div class="layout">
@@ -486,6 +533,7 @@
           <p>فرماندهی اتصال‌ها، به سبک روم</p>
         </div>
         <nav id="mainNav" aria-label="بخش‌های پنل"></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="تغییر تم روشن / تیره">🌙 تم: سیستم</button>
         <div class="side-note">
           <span class="latin">FORTITUDO ET HONOR</span>
           قدرت و افتخار — هر اتصال، یک لژیون؛ هر کاربر، یک گلادیاتور در میدان.
@@ -638,7 +686,7 @@
               <div class="field"><label for="warpName">نام تونل</label><input type="text" id="warpName" value="legion-warp-1" /></div>
               <div class="field"><label for="warpMtu">MTU <small>(پیش‌فرض ۱۲۸۰ برای WARP)</small></label><input type="number" id="warpMtu" value="1280" min="576" max="1500" /></div>
               <button class="btn gold" id="genWarp">⚒ ضرب کن</button>
-              <p class="hint">کلید خصوصی روی همین دستگاه ساخته می‌شود و جایی فرستاده نمی‌شود. برای فعال‌سازی واقعی، کانفیگ را در کلاینت WireGuard یا AmneziaWG وارد کن.</p>
+              <p class="hint">کلید خصوصی روی همین دستگاه ساخته می‌شود و جایی فرستاده نمی‌شود؛ کلید عمومی با X25519 واقعی از آن مشتق می‌شود. کلید خصوصی در حافظه‌ی مرورگر ذخیره نمی‌شود — پس از بستن صفحه، کانفیگ را دوباره بساز یا فایلش را نگه دار. MASQUE به‌صورت پروفایل JSON صادر می‌شود، نه .conf.</p>
             </div>
             <div class="card">
               <h3>کانفیگ ضرب‌شده</h3>
@@ -713,6 +761,7 @@
             <div class="row" style="align-items:center">
               <h3 style="margin:0" class="grow">دفتر نبرد — نتایج آزمون‌ها</h3>
               <button class="btn small ghost" id="exportLab" disabled>خروجی JSON نتایج</button>
+              <button class="btn small ghost" id="clearLab">پاک کردن دفتر</button>
             </div>
             <div id="labLog"><p class="empty">هنوز آزمونی ثبت نشده است؛ آزمون‌ها فقط با دستور تو آغاز می‌شوند.</p></div>
           </div>
@@ -776,7 +825,7 @@
           </div>
           <div class="card" style="margin-top:16px">
             <h3>خزانه — پشتیبان‌گیری و بازیابی</h3>
-            <p class="hint" style="margin-top:0">پشتیبان شامل گلادیاتورها، تنظیمات اتصال و سند مسیریابی است و فقط روی دستگاه تو ذخیره می‌شود.</p>
+            <p class="hint" style="margin-top:0">پشتیبان شامل گلادیاتورها، تنظیمات اتصال، سند مسیریابی و دفتر آزمایشگاه است و فقط روی دستگاه تو ذخیره می‌شود. گلادیاتورها و تنظیمات به‌صورت خودکار در همین مرورگر هم ذخیره می‌شوند؛ کلید خصوصی WARP هرگز ذخیره نمی‌شود.</p>
             <div class="row" style="align-items:center">
               <button class="btn gold" id="dlBackup">دانلود پشتیبان (JSON)</button>
               <label class="btn ghost" for="upBackup" style="margin:0; cursor:pointer">بازیابی از فایل</label>
@@ -789,448 +838,956 @@
     <div class="toast" id="toast" role="status"></div>
 
     <script>
-      "use strict";
-      /* ---------------- state ---------------- */
-      var PAGES = [
-        ["dash","داشبورد فرماندهی","I"],["sub","اشتراک","II"],["users","گلادیاتورها","III"],["warp","آهنگری WARP","IV"],
-        ["connect","اتصال پنل","V"],["lab","آزمایشگاه شبکه","VI"],["route","مسیریابی و DNS","VII"],["secure","مشاور و امنیت","VIII"]
-      ];
-      var ICONS = {
-        dash:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M3 10l9-6 9 6z"/></svg>',
-        sub:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>',
-        users:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>',
-        warp:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4l6 6-9 9H5v-6zM12 6l6 6M5 21h14"/></svg>',
-        connect:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 7.5 16 16M6 9v6a3 3 0 0 0 3 3h3"/></svg>',
-        lab:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h4M10 3v6l-5 9a2.4 2.4 0 0 0 2 3.6h10a2.4 2.4 0 0 0 2-3.6l-5-9V3M8 15h8"/></svg>',
-        route:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/></svg>',
-        secure:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>'
+/* X25519 (RFC 7748) — pure BigInt implementation.
+ *
+ * Why this exists: the previous panel generated a WARP "keypair" as two
+ * independent random base64 strings. A WireGuard peer public key must be
+ * the X25519 scalar multiplication of the private key; two unrelated
+ * random keys can never authenticate, so those configs could never
+ * connect. This module derives the public key properly.
+ *
+ * Works in browsers (classic script, window.MaximusX25519) and Node
+ * (require / createRequire). No dependencies. BigInt is available in all
+ * modern browsers and Node >= 10.4.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.MaximusX25519 = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var P = (1n << 255n) - 19n; // field prime 2^255 - 19
+  var A24 = 121665n; // (486662 - 2) / 4
+
+  function mod(n) {
+    var r = n % P;
+    return r < 0n ? r + P : r;
+  }
+  function add(a, b) { return mod(a + b); }
+  function sub(a, b) { return mod(a - b); }
+  function mul(a, b) { return mod(a * b); }
+  function sqr(a) { return mod(a * a); }
+  function inv(a) {
+    // a^(p-2) mod p (Fermat)
+    var e = P - 2n, result = 1n, base = mod(a);
+    while (e > 0n) {
+      if (e & 1n) result = mul(result, base);
+      base = sqr(base);
+      e >>= 1n;
+    }
+    return result;
+  }
+  function cswap(swap, a, b) {
+    // constant-time-ish swap of two BigInts (swap is 0n or 1n)
+    var mask = -swap;
+    var d = (a ^ b) & mask;
+    return [a ^ d, b ^ d];
+  }
+
+  function decodeU(bytes) {
+    var n = 0n;
+    for (var i = 0; i < 32; i++) n |= BigInt(bytes[i] & 0xff) << BigInt(8 * i);
+    return n;
+  }
+  function decodeScalar(bytes) {
+    var k = new Uint8Array(bytes);
+    k[0] &= 248;
+    k[31] &= 127;
+    k[31] |= 64;
+    return decodeU(k);
+  }
+  function encodeU(n) {
+    var out = new Uint8Array(32);
+    for (var i = 0; i < 32; i++) {
+      out[i] = Number((n >> BigInt(8 * i)) & 0xffn);
+    }
+    return out;
+  }
+
+  /* Montgomery ladder, RFC 7748 section 5. Returns x-coordinate bytes. */
+  function x25519(scalarBytes, uBytes) {
+    if (scalarBytes.length !== 32 || uBytes.length !== 32) {
+      throw new Error("x25519: scalar and u must be 32 bytes");
+    }
+    var k = decodeScalar(scalarBytes);
+    var u = mod(decodeU(uBytes) & ((1n << 255n) - 1n)); // clear bit 255
+    var x1 = u, x2 = 1n, z2 = 0n, x3 = u, z3 = 1n, swap = 0n;
+    for (var t = 254; t >= 0; t--) {
+      var kt = (k >> BigInt(t)) & 1n;
+      var s = kt ^ swap;
+      swap = kt;
+      var pair = cswap(s, x2, x3); x2 = pair[0]; x3 = pair[1];
+      pair = cswap(s, z2, z3); z2 = pair[0]; z3 = pair[1];
+      var a = add(x2, z2), aa = sqr(a);
+      var b = sub(x2, z2), bb = sqr(b);
+      var e = sub(aa, bb);
+      var c = add(x3, z3), d = sub(x3, z3);
+      var da = mul(d, a), cb = mul(c, b);
+      x3 = sqr(add(da, cb));
+      z3 = mul(x1, sqr(sub(da, cb)));
+      x2 = mul(aa, bb);
+      z2 = mul(e, add(aa, mul(A24, e)));
+    }
+    pair = cswap(swap, x2, x3); x2 = pair[0];
+    pair = cswap(swap, z2, z3); z2 = pair[0];
+    return encodeU(mul(x2, inv(z2)));
+  }
+
+  function randomBytes(n) {
+    var out = new Uint8Array(n);
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+      crypto.getRandomValues(out);
+    } else if (typeof require === "function") {
+      // Node fallback (only reached when global crypto is unavailable)
+      var rb = require("crypto").randomBytes(n);
+      out.set(rb);
+    } else {
+      throw new Error("x25519: no secure random source available");
+    }
+    return out;
+  }
+
+  function b64encode(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    if (typeof btoa === "function") return btoa(bin);
+    return Buffer.from(bin, "binary").toString("base64");
+  }
+  function b64decode(b64) {
+    var bin;
+    if (typeof atob === "function") bin = atob(b64);
+    else bin = Buffer.from(b64, "base64").toString("binary");
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function generateKeypair() {
+    var priv = randomBytes(32);
+    var pub = x25519(priv, encodeU(9n)); // base point u = 9
+    return { privateKey: priv, publicKey: pub, privateKeyB64: b64encode(priv), publicKeyB64: b64encode(pub) };
+  }
+
+  return { x25519: x25519, generateKeypair: generateKeypair, b64encode: b64encode, b64decode: b64decode, encodeU: encodeU };
+});
+
+</script>
+    <script>
+/* Maximus Panel — pure core logic (no DOM).
+ *
+ * Everything in here is testable in Node and reused by the browser app.
+ * UMD: works as a classic browser script (window.MaximusCore) and as a
+ * CommonJS module for tests.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  root.MaximusCore = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  /* ---------- numbers / text ---------- */
+  function clampInt(v, min, max, fallback) {
+    var n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    n = Math.floor(n);
+    if (n < min) return min;
+    if (n > max) return max;
+    return n;
+  }
+  function faNum(n) {
+    return Number(n).toLocaleString("fa-IR");
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---------- config / links ---------- */
+  function normalizeDomain(raw) {
+    return String(raw || "").trim()
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/.*$/, "")
+      .replace(/:\d+$/, "")
+      .toLowerCase();
+  }
+  // Hostname (with optional trailing dot) or IPv4. Rejects userinfo, paths,
+  // ports, spaces and URL metacharacters that would corrupt a vless:// link.
+  function isValidDomain(d) {
+    if (!d || d.length > 253) return false;
+    if (/^[0-9.]+$/.test(d)) return isValidIp(d);
+    return /^(?=.{1,253}\.?$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\.?$/i.test(d);
+  }
+  function isValidIp(ip) {
+    var parts = String(ip || "").split(".");
+    if (parts.length !== 4) return false;
+    return parts.every(function (p) {
+      return /^(0|[1-9][0-9]{0,2})$/.test(p) && Number(p) <= 255;
+    });
+  }
+  function baseUrl(cfg) {
+    return "https://" + cfg.domain + (cfg.port !== 443 ? ":" + cfg.port : "");
+  }
+  function subUrl(cfg, u) {
+    return baseUrl(cfg) + "/" + cfg.path + "/" + u.id;
+  }
+  function vlessLink(cfg, u) {
+    return "vless://" + u.id + "@" + cfg.domain + ":" + cfg.port +
+      "?encryption=none&security=tls&sni=" + cfg.domain + "&type=ws&host=" + cfg.domain +
+      "&path=%2F" + encodeURIComponent(u.name) + "#" + encodeURIComponent("Maximus-" + u.name);
+  }
+  function trojanLink(cfg, u) {
+    return "trojan://" + u.id + "@" + cfg.domain + ":" + cfg.port +
+      "?security=tls&sni=" + cfg.domain + "&type=ws&host=" + cfg.domain +
+      "&path=%2F" + encodeURIComponent(u.name) + "#" + encodeURIComponent("Maximus-" + u.name);
+  }
+  function userLink(cfg, u) {
+    return u.proto === "trojan" ? trojanLink(cfg, u) : vlessLink(cfg, u);
+  }
+  function sanitizeFilename(name) {
+    var out = String(name || "maximus")
+      .replace(/[^a-zA-Z0-9._-]+/g, "-")
+      .replace(/^[\.\-]+/, "") // no leading dots/dashes: "../../evil" -> "evil"
+      .replace(/\.{2,}/g, ".")
+      .slice(0, 80);
+    return out && out !== "." ? out : "maximus";
+  }
+
+  /* ---------- users ---------- */
+  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function sanitizeUser(raw, makeId) {
+    if (!raw || typeof raw !== "object") return null;
+    var name = String(raw.name || "").trim().slice(0, 40);
+    if (!name) return null;
+    var id = typeof raw.id === "string" && UUID_RE.test(raw.id) ? raw.id : (makeId ? makeId() : null);
+    if (!id) return null;
+    return {
+      id: id,
+      name: name,
+      proto: raw.proto === "trojan" ? "trojan" : "vless",
+      quota: clampInt(raw.quota, 1, 10000, 50),
+      used: Math.max(0, Number(raw.used) || 0),
+      days: clampInt(raw.days, 0, 3650, 30),
+      active: raw.active !== false
+    };
+  }
+  function computeStats(users) {
+    var active = users.filter(function (u) { return u.active; }).length;
+    var used = users.reduce(function (s, u) { return s + (Number(u.used) || 0); }, 0);
+    var days = users.length
+      ? Math.round(users.reduce(function (s, u) { return s + (Number(u.days) || 0); }, 0) / users.length)
+      : 0;
+    return { total: users.length, active: active, used: Math.round(used * 10) / 10, avgDays: days };
+  }
+
+  /* ---------- CIDR ---------- */
+  function ipToInt(ip) {
+    return ip.split(".").reduce(function (s, o) { return (s * 256) + Number(o); }, 0) >>> 0;
+  }
+  function intToIp(n) {
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+  }
+  function parseCidr(raw) {
+    var m = String(raw || "").trim().match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
+    if (!m) return { error: "format" };
+    if (!isValidIp(m[1])) return { error: "ip" };
+    var bits = Number(m[2]);
+    if (bits < 8 || bits > 30) return { error: "prefix" };
+    var size = Math.pow(2, 32 - bits);
+    var mask = bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0;
+    var net = (ipToInt(m[1]) & mask) >>> 0;
+    return { base: m[1], bits: bits, size: size, network: net, networkIp: intToIp(net) };
+  }
+  function sampleCidr(parsed, count, rand) {
+    var rnd = rand || Math.random;
+    var seen = {}, ips = [];
+    var guard = 0;
+    while (ips.length < count && guard < count * 50 + 100) {
+      guard++;
+      var cand = intToIp((parsed.network + Math.floor(rnd() * parsed.size)) >>> 0);
+      if (!seen[cand]) { seen[cand] = 1; ips.push(cand); }
+    }
+    return ips;
+  }
+
+  /* ---------- routing ---------- */
+  function buildRoute(opts) {
+    var chain = String(opts.chainText || "").split("\n")
+      .map(function (s) { return s.trim(); }).filter(Boolean);
+    var proxyIp = String(opts.proxyIp || "").trim();
+    if (proxyIp && !isValidIp(proxyIp)) return { error: "proxyIp" };
+    return {
+      dns: { servers: [opts.dns], private: true },
+      proxyIp: proxyIp || null,
+      chainProxy: chain,
+      telegramWebProxy: opts.baseUrl + "/tg",
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  /* ---------- WARP configs ----------
+   * WireGuard / AmneziaWG: real .conf with a genuine X25519 keypair
+   * (keys supplied by the caller, derived in x25519.js).
+   * MASQUE has no .conf format: it is emitted as a JSON profile, so the
+   * caller must download it as .json and label it as such. */
+  function buildWarpConfig(o) {
+    var name = sanitizeFilename(o.name || "legion-warp");
+    var mtu = clampInt(o.mtu, 576, 1500, 1280);
+    if (o.mode === "masque") {
+      var profile = {
+        app: "Maximus Panel",
+        kind: "masque",
+        name: name,
+        interface: {
+          privateKey: o.privateKeyB64,
+          address: "172.16.0.2/32",
+          dns: ["1.1.1.1"],
+          mtu: mtu
+        },
+        peer: {
+          publicKey: o.publicKeyB64,
+          endpoint: "engage.cloudflareclient.com:443",
+          transport: "MASQUE over QUIC (UDP 443)",
+          allowedIps: ["0.0.0.0/0", "::/0"]
+        },
+        note: "MASQUE profile (JSON). Import it in a MASQUE-capable client (e.g. usque). The Reserved bytes and the real WARP address only come from an official Cloudflare WARP registration; this profile uses the documented placeholder address."
       };
-      function uuid(){
-        if (crypto.randomUUID) return crypto.randomUUID();
-        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0,v=c==="x"?r:(r&0x3|0x8);return v.toString(16);});
-      }
-      function faNum(n){ return Number(n).toLocaleString("fa-IR"); }
-      var state = {
-        cfg: { domain:"maximus.drfx.online", port:443, path:"sub-legion", worker:"" },
-        users: [
-          { id: uuid(), name:"ماکسیموس", proto:"vless", quota:100, used:37.5, days:24, active:true },
-          { id: uuid(), name:"اسپارتاکوس", proto:"trojan", quota:50, used:49.1, days:3, active:true },
-          { id: uuid(), name:"کریکسوس", proto:"vless", quota:200, used:82.4, days:61, active:true },
-          { id: uuid(), name:"گانیکوس", proto:"trojan", quota:30, used:30, days:0, active:false }
-        ],
-        warp: null,
-        lab: [],
-        route: null,
-        subUser: 0
-      };
+      return { format: "json", filename: name + ".json", text: JSON.stringify(profile, null, 2) };
+    }
+    var head = "[Interface]\n# Maximus WARP · " + (o.mode === "amnezia" ? "AmneziaWG" : "WireGuard") + " — " + name + "\n" +
+      "PrivateKey = " + o.privateKeyB64 + "\nAddress = 172.16.0.2/32\nDNS = 1.1.1.1\nMTU = " + mtu + "\n";
+    if (o.mode === "amnezia") {
+      head += "Jc = 4\nJmin = 40\nJmax = 70\nS1 = 0\nS2 = 0\nH1 = 1\nH2 = 2\nH3 = 3\nH4 = 4\n" +
+        "# AmneziaWG junk-packet settings are client-side only. They only work\n" +
+        "# against an AmneziaWG-compatible endpoint; the standard WARP endpoint\n" +
+        "# (engage.cloudflareclient.com) is plain WireGuard and may reject them.\n";
+    }
+    var conf = head +
+      "\n# Reserved bytes are 0 here: the real values only come from an official\n" +
+      "# Cloudflare WARP registration. Register first, then paste them in.\n" +
+      "\n[Peer]\nPublicKey = " + o.publicKeyB64 + "\nEndpoint = engage.cloudflareclient.com:2408\n" +
+      "AllowedIPs = 0.0.0.0/0, ::/0\nPersistentKeepalive = 25\n";
+    return { format: "conf", filename: name + ".conf", text: conf };
+  }
 
-      /* ---------------- helpers ---------------- */
-      var $ = function(id){ return document.getElementById(id); };
-      var toastTimer = null;
-      function toast(msg){
-        var t = $("toast"); t.textContent = msg; t.classList.add("show");
-        clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
-      }
-      function copyText(txt, msg){
-        function done(){ toast(msg || "کپی شد ✓"); }
-        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function(){ fallback(); }); }
-        else fallback();
-        function fallback(){
-          var ta = document.createElement("textarea"); ta.value = txt; ta.style.position="fixed"; ta.style.opacity="0";
-          document.body.appendChild(ta); ta.select();
-          try { document.execCommand("copy"); done(); } catch(e){ toast("کپی نشد — دستی انتخابش کن"); }
-          document.body.removeChild(ta);
+  /* ---------- advisor ---------- */
+  function buildAdvice(state) {
+    var tips = [];
+    var full = state.users.filter(function (u) { return u.quota && u.used / u.quota >= 0.95; });
+    var dying = state.users.filter(function (u) { return u.days > 0 && u.days <= 5; });
+    if (full.length) tips.push(["حجمِ در آستانه‌ی پایان", full.map(function (u) { return u.name; }).join("، ") + " به سقف حجم رسیده‌اند؛ پیش از قطع شدن، سهمیه را تمدید کن."]);
+    if (dying.length) tips.push(["اعتبار رو به پایان", dying.map(function (u) { return u.name; }).join("، ") + " کمتر از ۵ روز اعتبار دارند؛ طومار تازه صادر کن."]);
+    if (!state.warp) tips.push(["آهنگری بیکار است", "هنوز هیچ تونل WARP ضرب نشده؛ برای مسیر پشتیبان، یک کانفیگ WireGuard بساز و نگه دار."]);
+    if (!state.cfg.worker) tips.push(["Worker متصل نیست", "نشانی Worker در بخش اتصال پنل خالی است؛ تا وقتی واردش نکنی، ثبت رسمی حساب WARP و به‌روزرسانی داخل پنل در دسترس نیست."]);
+    if (!state.route) tips.push(["سند مسیریابی ساخته نشده", "در بخش مسیریابی، DNS و ProxyIP را تعیین و سند را بساز تا کانفیگ‌ها یکدست بمانند."]);
+    if (!tips.length) tips.push(["لژیون در آماده‌باش کامل", "همه‌چیز مرتب است: حجم‌ها سالم، تونل WARP آماده و مسیریابی تنظیم شده. قدرت و افتخار!"]);
+    return tips;
+  }
+
+  /* ---------- backup ---------- */
+  function validateBackup(d, makeId) {
+    if (!d || typeof d !== "object" || !Array.isArray(d.users)) return null;
+    var users = d.users.map(function (u) { return sanitizeUser(u, makeId); }).filter(Boolean);
+    var cfg = { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "" };
+    if (d.cfg && typeof d.cfg === "object") {
+      var dom = normalizeDomain(d.cfg.domain || "");
+      if (isValidDomain(dom)) cfg.domain = dom;
+      cfg.port = clampInt(d.cfg.port, 1, 65535, 443);
+      var p = String(d.cfg.path || "").replace(/^\/+|\/+$/g, "").slice(0, 64);
+      if (p) cfg.path = p;
+      if (typeof d.cfg.worker === "string") cfg.worker = d.cfg.worker.trim().slice(0, 200);
+    }
+    var route = null;
+    if (d.route && typeof d.route === "object" && d.route.dns && Array.isArray(d.route.dns.servers)) {
+      route = d.route;
+    }
+    var lab = Array.isArray(d.lab) ? d.lab.filter(function (r) {
+      return r && typeof r.test === "string" && typeof r.result === "string";
+    }).slice(0, 200) : [];
+    return { users: users, cfg: cfg, route: route, lab: lab };
+  }
+
+  return {
+    clampInt: clampInt, faNum: faNum, esc: esc,
+    normalizeDomain: normalizeDomain, isValidDomain: isValidDomain, isValidIp: isValidIp,
+    baseUrl: baseUrl, subUrl: subUrl, vlessLink: vlessLink, trojanLink: trojanLink, userLink: userLink,
+    sanitizeFilename: sanitizeFilename, sanitizeUser: sanitizeUser, computeStats: computeStats,
+    ipToInt: ipToInt, intToIp: intToIp, parseCidr: parseCidr, sampleCidr: sampleCidr,
+    buildRoute: buildRoute, buildWarpConfig: buildWarpConfig, buildAdvice: buildAdvice,
+    validateBackup: validateBackup
+  };
+});
+
+</script>
+    <script>
+/* Maximus Panel — browser app (classic script, no build-time bundling).
+ *
+ * Depends on: vendor/qrcode.min.js (qrcode-generator), lib/x25519.js,
+ * lib/core.js. Pure logic lives in MaximusCore; X25519 in MaximusX25519.
+ * All state that is safe to keep (users, connection settings, routing,
+ * lab log) is persisted in localStorage on this device only. A WARP
+ * private key is NEVER persisted — it lives only until the page closes.
+ */
+(function () {
+  "use strict";
+  var C = window.MaximusCore;
+  var X = window.MaximusX25519;
+  if (!C || !X) { document.addEventListener("DOMContentLoaded", function () {
+    var t = document.getElementById("toast");
+    if (t) { t.textContent = "کتابخانه‌های پنل بارگذاری نشدند — صفحه را تازه کن"; t.classList.add("show"); }
+  }); return; }
+
+  /* ---------------- state ---------------- */
+  var PAGES = [
+    ["dash", "داشبورد فرماندهی", "I"], ["sub", "اشتراک", "II"], ["users", "گلادیاتورها", "III"], ["warp", "آهنگری WARP", "IV"],
+    ["connect", "اتصال پنل", "V"], ["lab", "آزمایشگاه شبکه", "VI"], ["route", "مسیریابی و DNS", "VII"], ["secure", "مشاور و امنیت", "VIII"]
+  ];
+  var ICONS = {
+    dash: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M3 10l9-6 9 6z"/></svg>',
+    sub: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg>',
+    users: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>',
+    warp: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 4l6 6-9 9H5v-6zM12 6l6 6M5 21h14"/></svg>',
+    connect: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 7.5 16 16M6 9v6a3 3 0 0 0 3 3h3"/></svg>',
+    lab: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 3h4M10 3v6l-5 9a2.4 2.4 0 0 0 2 3.6h10a2.4 2.4 0 0 0 2-3.6l-5-9V3M8 15h8"/></svg>',
+    route: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/><path d="M7 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/></svg>',
+    secure: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>'
+  };
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0, v = c === "x" ? r : (r & 0x3 | 0x8); return v.toString(16); });
+  }
+  var faNum = C.faNum;
+  var esc = C.esc;
+
+  // Sample legion shown on first run only (before anything is saved).
+  var state = {
+    cfg: { domain: "maximus.drfx.online", port: 443, path: "sub-legion", worker: "" },
+    users: [
+      { id: uuid(), name: "ماکسیموس", proto: "vless", quota: 100, used: 37.5, days: 24, active: true },
+      { id: uuid(), name: "اسپارتاکوس", proto: "trojan", quota: 50, used: 49.1, days: 3, active: true },
+      { id: uuid(), name: "کریکسوس", proto: "vless", quota: 200, used: 82.4, days: 61, active: true },
+      { id: uuid(), name: "گانیکوس", proto: "trojan", quota: 30, used: 30, days: 0, active: false }
+    ],
+    warp: null,
+    lab: [],
+    route: null,
+    subUser: 0
+  };
+
+  /* ---------------- local persistence (device only, no server) ---------------- */
+  var STORE_KEY = "maximus-panel-v1";
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        version: 1, cfg: state.cfg, users: state.users, route: state.route, lab: state.lab
+      }));
+    } catch (e) { /* storage full / private mode: panel still works in memory */ }
+  }
+  function loadStored() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      return C.validateBackup(JSON.parse(raw), uuid);
+    } catch (e) { return null; }
+  }
+  var stored = loadStored();
+  if (stored) {
+    state.users = stored.users;
+    state.cfg = stored.cfg;
+    state.route = stored.route;
+    state.lab = stored.lab || [];
+  }
+
+  /* ---------------- theme: system / light / dark ---------------- */
+  var THEME_KEY = "maximus-panel-theme";
+  var themeMode = "system";
+  try { themeMode = localStorage.getItem(THEME_KEY) || "system"; } catch (e) {}
+  if (themeMode !== "light" && themeMode !== "dark") themeMode = "system";
+  function effectiveTheme() {
+    if (themeMode !== "system") return themeMode;
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  }
+  function applyTheme() {
+    var root = document.documentElement;
+    if (themeMode === "dark") root.setAttribute("data-theme", "dark");
+    else if (themeMode === "light") root.setAttribute("data-theme", "light");
+    else root.removeAttribute("data-theme");
+    var btn = $("themeToggle");
+    if (btn) {
+      var eff = effectiveTheme();
+      btn.textContent = (eff === "dark" ? "☀️" : "🌙") + " تم: " + (themeMode === "system" ? "سیستم" : themeMode === "dark" ? "تیره" : "روشن");
+    }
+    try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
+  }
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+  }
+
+  /* ---------------- helpers ---------------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+  function copyText(txt, msg) {
+    function done() { toast(msg || "کپی شد ✓"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, function () { fallback(); }); }
+    else fallback();
+    function fallback() {
+      var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("کپی نشد — دستی انتخابش کن"); }
+      document.body.removeChild(ta);
+    }
+  }
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+  function syncDD(sel) { if (sel && sel._ddSync) sel._ddSync(); }
+
+  /* ---------------- navigation ---------------- */
+  var nav = $("mainNav");
+  PAGES.forEach(function (p) {
+    var b = document.createElement("button");
+    b.innerHTML = ICONS[p[0]] + "<span>" + p[1] + "</span>" + '<span class="rn">' + p[2] + "</span>";
+    b.setAttribute("data-nav", p[0]);
+    b.addEventListener("click", function () { showPage(p[0]); });
+    nav.appendChild(b);
+  });
+  function showPage(key) {
+    document.querySelectorAll("section.page").forEach(function (s) { s.classList.toggle("on", s.getAttribute("data-page") === key); });
+    nav.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-nav") === key); });
+    window.scrollTo({ top: 0 });
+    if (key === "secure") renderAdvice();
+  }
+  document.querySelectorAll("[data-goto]").forEach(function (b) {
+    b.addEventListener("click", function () { showPage(b.getAttribute("data-goto")); });
+  });
+  $("themeToggle").addEventListener("click", function () {
+    themeMode = themeMode === "system" ? "dark" : themeMode === "dark" ? "light" : "system";
+    applyTheme();
+    toast("تم: " + (themeMode === "system" ? "سیستم" : themeMode === "dark" ? "تیره" : "روشن"));
+  });
+
+  /* ---------------- users ---------------- */
+  function renderUsers() {
+    var q = ($("userSearch").value || "").trim();
+    var tb = $("usersBody"); tb.innerHTML = "";
+    var shown = 0;
+    state.users.forEach(function (u, i) {
+      if (q && u.name.indexOf(q) === -1) return;
+      shown++;
+      var pct = u.quota ? Math.min(100, Math.round(u.used / u.quota * 100)) : 0;
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td class="cell-main"><b>' + esc(u.name) + '</b><br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0, 13) + '…</span></td>' +
+        '<td data-label="پروتکل"><span class="pill ' + (u.proto === "vless" ? "ok" : "warn") + '">' + u.proto.toUpperCase() + "</span></td>" +
+        '<td data-label="مصرف / حجم"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + faNum(u.used) + " از " + faNum(u.quota) + " GB</span></div></td>" +
+        '<td data-label="اعتبار">' + (u.days > 0 ? faNum(u.days) + " روز" : '<span class="pill off">پایان‌یافته</span>') + "</td>" +
+        '<td data-label="وضعیت"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="فعال/غیرفعال کردن ' + esc(u.name) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
+        '<td data-label="عملیات"><div class="acts">' +
+        '<button class="iconbtn" title="کپی لینک کانفیگ" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
+        '<button class="iconbtn" title="مشاهده اشتراک" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
+        '<button class="iconbtn" title="حذف از لژیون" data-act="del" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg></button>' +
+        "</div></td>";
+      tb.appendChild(tr);
+    });
+    $("usersEmpty").hidden = shown > 0;
+    tb.querySelectorAll("button[data-act]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.getAttribute("data-i")), act = b.getAttribute("data-act"), u = state.users[i];
+        if (!u) return;
+        if (act === "toggle") { u.active = !u.active; renderAll(); toast(u.active ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); }
+        if (act === "copy") { copyText(C.userLink(state.cfg, u), "کانفیگ " + u.name + " کپی شد ✓"); }
+        if (act === "sub") { state.subUser = i; renderSub(); showPage("sub"); }
+        if (act === "del") {
+          state.users.splice(i, 1);
+          if (i < state.subUser) state.subUser--;
+          if (state.subUser >= state.users.length) state.subUser = Math.max(0, state.users.length - 1);
+          renderAll(); toast("از لژیون حذف شد");
         }
-      }
-      function download(name, text, type){
-        var blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
-        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
-        document.body.appendChild(a); a.click();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
-      }
-      function baseUrl(){ return "https://" + state.cfg.domain + (state.cfg.port !== 443 ? ":" + state.cfg.port : ""); }
-      function subUrl(u){ return baseUrl() + "/" + state.cfg.path + "/" + u.id; }
-      function vlessLink(u){
-        return "vless://" + u.id + "@" + state.cfg.domain + ":" + state.cfg.port +
-          "?encryption=none&security=tls&sni=" + state.cfg.domain + "&type=ws&host=" + state.cfg.domain +
-          "&path=%2F" + encodeURIComponent(u.name) + "#" + encodeURIComponent("Maximus-" + u.name);
-      }
-      function trojanLink(u){
-        return "trojan://" + u.id + "@" + state.cfg.domain + ":" + state.cfg.port +
-          "?security=tls&sni=" + state.cfg.domain + "&type=ws&host=" + state.cfg.domain +
-          "&path=%2F" + encodeURIComponent(u.name) + "#" + encodeURIComponent("Maximus-" + u.name);
-      }
-      function userLink(u){ return u.proto === "trojan" ? trojanLink(u) : vlessLink(u); }
-
-      /* ---------------- navigation ---------------- */
-      var nav = $("mainNav");
-      PAGES.forEach(function(p){
-        var b = document.createElement("button");
-        b.innerHTML = ICONS[p[0]] + "<span>" + p[1] + "</span>" + '<span class="rn">' + p[2] + "</span>";
-        b.setAttribute("data-nav", p[0]);
-        b.addEventListener("click", function(){ showPage(p[0]); });
-        nav.appendChild(b);
       });
-      function showPage(key){
-        document.querySelectorAll("section.page").forEach(function(s){ s.classList.toggle("on", s.getAttribute("data-page") === key); });
-        nav.querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-nav") === key); });
-        window.scrollTo({ top: 0 });
-        if (key === "secure") renderAdvice();
+    });
+    renderStats(); renderDashUsers(); renderSubSel();
+  }
+  function renderStats() {
+    var s = C.computeStats(state.users);
+    $("stUsers").textContent = faNum(s.total);
+    $("stActive").textContent = faNum(s.active);
+    $("stTraffic").textContent = faNum(s.used) + " GB";
+    $("stDays").textContent = faNum(s.avgDays);
+  }
+  function renderDashUsers() {
+    var box = $("dashUsers");
+    if (!state.users.length) { box.innerHTML = '<p class="empty">هنوز گلادیاتوری فراخوانده نشده است.</p>'; return; }
+    var html = '<div class="tblwrap"><table><thead><tr><th>گلادیاتور</th><th>پروتکل</th><th>مصرف</th><th>وضعیت</th></tr></thead><tbody>';
+    state.users.slice(0, 4).forEach(function (u) {
+      html += "<tr><td class='cell-main'><b>" + esc(u.name) + "</b></td><td data-label='پروتکل'>" + u.proto.toUpperCase() +
+        "</td><td data-label='مصرف'>" + faNum(u.used) + " / " + faNum(u.quota) + " GB</td><td data-label='وضعیت'>" +
+        (u.active ? '<span class="pill ok">در میدان</span>' : '<span class="pill off">کنار رفته</span>') + "</td></tr>";
+    });
+    box.innerHTML = html + "</tbody></table></div>";
+  }
+  $("addUserForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("nuName").value.trim();
+    if (!name) { toast("نام گلادیاتور را وارد کن"); return; }
+    var nu = C.sanitizeUser({
+      id: uuid(), name: name, proto: $("nuProto").value,
+      quota: Number($("nuQuota").value), used: 0,
+      days: Number($("nuDays").value), active: true
+    }, uuid);
+    if (!nu) return;
+    state.users.push(nu);
+    state.subUser = state.users.length - 1; // the new gladiator becomes the selected one
+    $("nuName").value = "";
+    renderAll(); toast("گلادیاتور «" + name + "» به میدان آمد ⚔");
+  });
+  $("userSearch").addEventListener("input", renderUsers);
+
+  /* ---------------- subscription ---------------- */
+  function renderSubSel() {
+    var sel = $("subUserSel");
+    sel.innerHTML = "";
+    state.users.forEach(function (u, i) {
+      var o = document.createElement("option"); o.value = i; o.textContent = u.name + " — " + u.proto.toUpperCase();
+      sel.appendChild(o);
+    });
+    // FIX (was: kept the previous dropdown value, ignoring state.subUser,
+    // so "view subscription" for another gladiator showed the old one).
+    if (state.users.length) {
+      state.subUser = Math.min(Math.max(0, state.subUser), state.users.length - 1);
+      sel.value = String(state.subUser);
+    }
+    syncDD(sel);
+  }
+  function drawQr(canvas, text) {
+    try {
+      if (typeof qrcode !== "function") return false;
+      var qr = qrcode(0, "M");
+      qr.addData(text, "Byte");
+      qr.make();
+      var n = qr.getModuleCount(), size = 176, quiet = 2, total = n + quiet * 2;
+      var cell = size / total;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "#000";
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
       }
-      document.querySelectorAll("[data-goto]").forEach(function(b){
-        b.addEventListener("click", function(){ showPage(b.getAttribute("data-goto")); });
+      return true;
+    } catch (e) { return false; }
+  }
+  function renderSub() {
+    renderSubSel();
+    var u = state.users[state.subUser];
+    var box = $("subUrl");
+    var cv = $("qrCanvas");
+    if (!u) {
+      // FIX (was: the previous user's QR stayed on screen with no user).
+      box.textContent = "—"; $("vlessLink").textContent = "—"; $("trojanLink").textContent = "—";
+      cv.style.display = "none";
+      var fb = $("qrFallback"); fb.hidden = false; fb.textContent = "گلادیاتوری نیست — اول یکی بساز.";
+      return;
+    }
+    $("subUserSel").value = String(state.subUser);
+    syncDD($("subUserSel"));
+    box.textContent = C.subUrl(state.cfg, u);
+    $("vlessLink").textContent = C.vlessLink(state.cfg, u);
+    $("trojanLink").textContent = C.trojanLink(state.cfg, u);
+    if (drawQr(cv, C.subUrl(state.cfg, u))) {
+      $("qrFallback").hidden = true; cv.style.display = "";
+    } else {
+      cv.style.display = "none";
+      var fb2 = $("qrFallback"); fb2.hidden = false; fb2.textContent = "QR در دسترس نیست — از لینک اشتراک استفاده کن.";
+    }
+  }
+  $("subUserSel").addEventListener("change", function () { state.subUser = Number(this.value); renderSub(); });
+  $("copySub").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(C.subUrl(state.cfg, u), "لینک اشتراک کپی شد ✓"); });
+  $("copyVless").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(C.vlessLink(state.cfg, u), "کانفیگ VLESS کپی شد ✓"); });
+  $("copyTrojan").addEventListener("click", function () { var u = state.users[state.subUser]; if (u) copyText(C.trojanLink(state.cfg, u), "کانفیگ Trojan کپی شد ✓"); });
+
+  /* ---------------- WARP workshop ---------------- */
+  $("genWarp").addEventListener("click", function () {
+    var mode = $("warpMode").value, name = $("warpName").value.trim() || "legion-warp", mtu = Number($("warpMtu").value) || 1280;
+    var kp;
+    try { kp = X.generateKeypair(); }
+    catch (e) { toast("ساخت کلید ممکن نشد — مرورگر به‌روز نیست"); return; }
+    var built = C.buildWarpConfig({ mode: mode, name: name, mtu: mtu, privateKeyB64: kp.privateKeyB64, publicKeyB64: kp.publicKeyB64 });
+    state.warp = { mode: mode, name: C.sanitizeFilename(name), conf: built.text, format: built.format, filename: built.filename };
+    $("warpOut").textContent = built.text;
+    $("copyWarp").disabled = false; $("dlWarp").disabled = false;
+    $("dlWarp").textContent = built.format === "json" ? "دانلود .json" : "دانلود .conf";
+    $("dashWarpState").textContent = "آخرین تونل: " + name + " (" + mode + ")";
+    toast("تونل ضرب شد ⚒");
+  });
+  $("copyWarp").addEventListener("click", function () { if (state.warp) copyText(state.warp.conf, "کانفیگ WARP کپی شد ✓"); });
+  $("dlWarp").addEventListener("click", function () {
+    if (state.warp) { download(state.warp.filename, state.warp.conf, state.warp.format === "json" ? "application/json" : "text/plain;charset=utf-8"); toast("فایل کانفیگ دانلود شد"); }
+  });
+
+  /* ---------------- panel connection ---------------- */
+  function renderCfg() {
+    $("cfgDomain").value = state.cfg.domain; $("cfgPort").value = state.cfg.port;
+    $("cfgPath").value = state.cfg.path; $("cfgWorker").value = state.cfg.worker;
+    $("cfgBase").textContent = C.baseUrl(state.cfg) + "/" + state.cfg.path + "/…";
+  }
+  $("applyCfg").addEventListener("click", function () {
+    var d = C.normalizeDomain($("cfgDomain").value);
+    if (!C.isValidDomain(d)) { toast("دامنه معتبر نیست — مثلاً maximus.drfx.online"); return; }
+    state.cfg.domain = d;
+    state.cfg.port = C.clampInt($("cfgPort").value, 1, 65535, 443);
+    state.cfg.path = $("cfgPath").value.trim().replace(/^\/+|\/+$/g, "") || "sub";
+    state.cfg.worker = $("cfgWorker").value.trim().slice(0, 200);
+    renderCfg(); renderSub(); save(); toast("طومارها با نشانی تازه صادر شدند ✓");
+  });
+
+  /* ---------------- network lab ---------------- */
+  var RESOLVERS = [
+    ["Cloudflare", "https://cloudflare-dns.com/dns-query"],
+    ["Google", "https://dns.google/resolve"],
+    ["Quad9", "https://dns.quad9.net/dns-query"] // FIX: was :5053/dns-query (wrong port, always failed)
+  ];
+  function renderLabLog() {
+    var box = $("labLog");
+    if (!state.lab.length) { box.innerHTML = '<p class="empty">هنوز آزمونی ثبت نشده است؛ آزمون‌ها فقط با دستور تو آغاز می‌شوند.</p>'; $("exportLab").disabled = true; return; }
+    var html = '<div class="tblwrap"><table><thead><tr><th>آزمون</th><th>هدف</th><th>نتیجه</th><th>زمان</th></tr></thead><tbody>';
+    state.lab.slice().reverse().forEach(function (r) {
+      html += "<tr><td class='cell-main'><b>" + esc(r.test) + "</b></td><td data-label='هدف'><span class='mono ltr' style='font-size:12.5px'>" + esc(r.target) + "</span></td><td data-label='نتیجه'>" + esc(r.result) + "</td><td data-label='زمان'>" + esc(r.when) + "</td></tr>";
+    });
+    box.innerHTML = html + "</tbody></table></div>";
+    $("exportLab").disabled = false;
+    save();
+  }
+  function logLab(test, target, result) {
+    state.lab.push({ test: test, target: target, result: result, when: new Date().toLocaleTimeString("fa-IR") });
+    if (state.lab.length > 200) state.lab = state.lab.slice(-200);
+    renderLabLog();
+  }
+  $("runDoh").addEventListener("click", function () {
+    var name = $("dohName").value.trim() || "cloudflare.com";
+    var btn = this; btn.disabled = true; btn.textContent = "در حال آزمون…";
+    var box = $("dohResults"); box.innerHTML = "";
+    var jobs = RESOLVERS.map(function (r) {
+      var url = r[1] + "?name=" + encodeURIComponent(name) + "&type=A";
+      var t0 = performance.now();
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 8000); // FIX: was no timeout — a hung resolver froze the button forever
+      return fetch(url, { headers: { "accept": "application/dns-json" }, signal: ctrl.signal })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (j) { return { name: r[0], ms: Math.round(performance.now() - t0), ok: true, ans: (j.Answer || []).length }; })
+        .catch(function () { return { name: r[0], ms: null, ok: false, ans: 0 }; })
+        .finally(function () { clearTimeout(timer); });
+    });
+    Promise.all(jobs).then(function (results) {
+      var html = "";
+      results.forEach(function (r) {
+        html += '<p style="margin:0 0 6px">' + (r.ok ? '<span class="pill ok">پاسخ داد</span>' : '<span class="pill off">بی‌پاسخ</span>') +
+          " <b>" + r.name + "</b> " + (r.ok ? '<span class="hint">' + faNum(r.ms) + " ms · " + faNum(r.ans) + " رکورد A</span>" : '<span class="hint">خطای شبکه یا CORS</span>') + "</p>";
+        logLab("DoH · " + r.name, name, r.ok ? (r.ms + "ms · " + r.ans + " A") : "بی‌پاسخ");
       });
+      box.innerHTML = html;
+    }).finally(function () { btn.disabled = false; btn.textContent = "آغاز آزمون"; });
+  });
+  $("runCidr").addEventListener("click", function () {
+    var raw = $("cidrIn").value.trim();
+    var parsed = C.parseCidr(raw);
+    var box = $("cidrResults");
+    if (parsed.error === "format") { box.innerHTML = '<p><span class="pill off">فرمت نادرست</span> <span class="hint">مثال: 104.16.0.0/13</span></p>'; return; }
+    if (parsed.error === "ip") { box.innerHTML = '<p><span class="pill off">IP نامعتبر</span> <span class="hint">هر بخش باید بین ۰ تا ۲۵۵ باشد</span></p>'; return; }
+    if (parsed.error === "prefix") { box.innerHTML = '<p><span class="pill off">پیشوند نامعتبر</span> <span class="hint">بین /۸ تا /۳۰</span></p>'; return; }
+    var count = C.clampInt($("cidrCount").value, 1, 64, 8);
+    var ips = C.sampleCidr(parsed, count);
+    box.innerHTML = '<div class="linkbox">' + ips.join("\n") + "</div>" +
+      '<div class="row" style="margin-top:10px; align-items:center"><button class="btn small" id="copyIps">کپی IPها</button><span class="hint">از بازه‌ی ' + esc(raw) + " · " + faNum(parsed.size) + " آدرس</span></div>";
+    $("copyIps").addEventListener("click", function () { copyText(ips.join("\n"), "IPها کپی شدند ✓"); });
+    logLab("نمونه‌گیری CIDR", raw, count + " IP نمونه");
+  });
+  $("exportLab").addEventListener("click", function () {
+    download("maximus-lab-results.json", JSON.stringify(state.lab, null, 2), "application/json");
+    toast("خروجی JSON دانلود شد");
+  });
+  $("clearLab").addEventListener("click", function () {
+    state.lab = []; renderLabLog(); toast("دفتر آزمایشگاه پاک شد");
+  });
 
-      /* ---------------- users ---------------- */
-      function renderUsers(){
-        var q = ($("userSearch").value || "").trim();
-        var tb = $("usersBody"); tb.innerHTML = "";
-        var shown = 0;
-        state.users.forEach(function(u, i){
-          if (q && u.name.indexOf(q) === -1) return;
-          shown++;
-          var pct = Math.min(100, Math.round(u.used / u.quota * 100));
-          var tr = document.createElement("tr");
-          tr.innerHTML =
-            '<td class="cell-main"><b>' + esc(u.name) + '</b><br><span class="hint mono ltr" style="font-size:11.5px">' + u.id.slice(0,13) + '…</span></td>' +
-            '<td data-label="پروتکل"><span class="pill ' + (u.proto === "vless" ? "ok" : "warn") + '">' + u.proto.toUpperCase() + "</span></td>" +
-            '<td data-label="مصرف / حجم"><div style="min-width:130px"><div class="bar"><i style="width:' + pct + '%"></i></div><span class="hint">' + faNum(u.used) + " از " + faNum(u.quota) + " GB</span></div></td>" +
-            '<td data-label="اعتبار">' + (u.days > 0 ? faNum(u.days) + " روز" : '<span class="pill off">پایان‌یافته</span>') + "</td>" +
-            '<td data-label="وضعیت"><button class="switch" role="switch" aria-checked="' + u.active + '" aria-label="فعال/غیرفعال کردن ' + esc(u.name) + '" data-act="toggle" data-i="' + i + '"></button></td>' +
-            '<td data-label="عملیات"><div class="acts">' +
-              '<button class="iconbtn" title="کپی لینک کانفیگ" data-act="copy" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>' +
-              '<button class="iconbtn" title="مشاهده اشتراک" data-act="sub" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></button>' +
-              '<button class="iconbtn" title="حذف از لژیون" data-act="del" data-i="' + i + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg></button>' +
-            "</div></td>";
-          tb.appendChild(tr);
-        });
-        $("usersEmpty").hidden = shown > 0;
-        tb.querySelectorAll("button[data-act]").forEach(function(b){
-          b.addEventListener("click", function(){
-            var i = Number(b.getAttribute("data-i")), act = b.getAttribute("data-act"), u = state.users[i];
-            if (act === "toggle"){ u.active = !u.active; renderAll(); toast(u.active ? "به میدان برگشت ⚔" : "از میدان کنار رفت"); }
-            if (act === "copy"){ copyText(userLink(u), "کانفیگ " + u.name + " کپی شد ✓"); }
-            if (act === "sub"){ state.subUser = i; renderSub(); showPage("sub"); }
-            if (act === "del"){ state.users.splice(i, 1); if (state.subUser >= state.users.length) state.subUser = 0; renderAll(); toast("از لژیون حذف شد"); }
-          });
-        });
-        renderStats(); renderDashUsers(); renderSubSel();
-      }
-      function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
-      function renderStats(){
-        var act = state.users.filter(function(u){ return u.active; }).length;
-        var used = state.users.reduce(function(s,u){ return s + u.used; }, 0);
-        var days = state.users.length ? Math.round(state.users.reduce(function(s,u){ return s + u.days; }, 0) / state.users.length) : 0;
-        $("stUsers").textContent = faNum(state.users.length);
-        $("stActive").textContent = faNum(act);
-        $("stTraffic").textContent = faNum(Math.round(used * 10) / 10) + " GB";
-        $("stDays").textContent = faNum(days);
-      }
-      function renderDashUsers(){
-        var box = $("dashUsers");
-        if (!state.users.length){ box.innerHTML = '<p class="empty">هنوز گلادیاتوری فراخوانده نشده است.</p>'; return; }
-        var html = '<div class="tblwrap"><table><thead><tr><th>گلادیاتور</th><th>پروتکل</th><th>مصرف</th><th>وضعیت</th></tr></thead><tbody>';
-        state.users.slice(0, 4).forEach(function(u){
-          html += "<tr><td class='cell-main'><b>" + esc(u.name) + "</b></td><td data-label='پروتکل'>" + u.proto.toUpperCase() +
-            "</td><td data-label='مصرف'>" + faNum(u.used) + " / " + faNum(u.quota) + " GB</td><td data-label='وضعیت'>" +
-            (u.active ? '<span class="pill ok">در میدان</span>' : '<span class="pill off">کنار رفته</span>') + "</td></tr>";
-        });
-        box.innerHTML = html + "</tbody></table></div>";
-      }
-      $("addUserForm").addEventListener("submit", function(e){
-        e.preventDefault();
-        var name = $("nuName").value.trim(); if (!name) return;
-        state.users.push({ id: uuid(), name: name, proto: $("nuProto").value, quota: Number($("nuQuota").value) || 50, used: 0, days: Number($("nuDays").value) || 30, active: true });
-        $("nuName").value = "";
-        renderAll(); toast("گلادیاتور «" + name + "» به میدان آمد ⚔");
-      });
-      $("userSearch").addEventListener("input", renderUsers);
+  /* ---------------- routing ---------------- */
+  function buildRoute() {
+    var built = C.buildRoute({
+      dns: $("dnsSel").value, proxyIp: $("proxyIp").value,
+      chainText: $("chainIn").value, baseUrl: C.baseUrl(state.cfg)
+    });
+    if (built.error === "proxyIp") { toast("ProxyIP معتبر نیست — یک IPv4 مثل 104.16.85.20 وارد کن"); return state.route; }
+    state.route = built;
+    $("routeOut").textContent = JSON.stringify(state.route, null, 2);
+    return state.route;
+  }
+  $("buildRoute").addEventListener("click", function () { buildRoute(); save(); toast("سند مسیریابی ساخته شد ✓"); });
+  $("copyRoute").addEventListener("click", function () { copyText(JSON.stringify(buildRoute(), null, 2), "سند مسیریابی کپی شد ✓"); });
+  $("tgProxy").addEventListener("click", function () { $("tgHint").hidden = false; copyText(C.baseUrl(state.cfg) + "/tg", "نشانی پروکسی تلگرام کپی شد ✓"); });
 
-      /* ---------------- subscription ---------------- */
-      function renderSubSel(){
-        var sel = $("subUserSel"); var cur = sel.value;
-        sel.innerHTML = "";
-        state.users.forEach(function(u, i){
-          var o = document.createElement("option"); o.value = i; o.textContent = u.name + " — " + u.proto.toUpperCase();
-          sel.appendChild(o);
-        });
-        if (state.users.length) sel.value = String(Math.min(state.subUser, state.users.length - 1));
-        if (cur && state.users[Number(cur)]) sel.value = cur;
-      }
-      function renderSub(){
-        renderSubSel();
-        var u = state.users[state.subUser];
-        var box = $("subUrl");
-        if (!u){ box.textContent = "—"; $("vlessLink").textContent = "—"; $("trojanLink").textContent = "—"; return; }
-        $("subUserSel").value = String(state.subUser);
-        box.textContent = subUrl(u);
-        $("vlessLink").textContent = vlessLink(u);
-        $("trojanLink").textContent = trojanLink(u);
-        var cv = $("qrCanvas");
-        if (window.QRCode) { $("qrFallback").hidden = true; cv.style.display = ""; QRCode.toCanvas(cv, subUrl(u), { width: 176, margin: 1 }, function(){}); }
-        else { cv.style.display = "none"; $("qrFallback").hidden = false; }
-      }
-      $("subUserSel").addEventListener("change", function(){ state.subUser = Number(this.value); renderSub(); });
-      $("copySub").addEventListener("click", function(){ var u = state.users[state.subUser]; if (u) copyText(subUrl(u), "لینک اشتراک کپی شد ✓"); });
-      $("copyVless").addEventListener("click", function(){ var u = state.users[state.subUser]; if (u) copyText(vlessLink(u), "کانفیگ VLESS کپی شد ✓"); });
-      $("copyTrojan").addEventListener("click", function(){ var u = state.users[state.subUser]; if (u) copyText(trojanLink(u), "کانفیگ Trojan کپی شد ✓"); });
-
-      /* ---------------- WARP workshop ---------------- */
-      function randKey(){
-        var b = new Uint8Array(32); crypto.getRandomValues(b);
-        var s = ""; b.forEach(function(x){ s += String.fromCharCode(x); });
-        return btoa(s);
-      }
-      $("genWarp").addEventListener("click", function(){
-        var mode = $("warpMode").value, name = $("warpName").value.trim() || "legion-warp", mtu = Number($("warpMtu").value) || 1280;
-        var priv = randKey(), pub = randKey();
-        var addr = "172.16.0.2/32";
-        var conf;
-        if (mode === "masque"){
-          conf = "# Maximus WARP · MASQUE\n# tunnel: " + name + "\n[Interface]\nPrivateKey = " + priv + "\nAddress = " + addr + "\nDNS = 1.1.1.1\nMTU = " + mtu + "\n\n# MASQUE runs over QUIC (UDP 443) via the Cloudflare edge.\n# Import this profile into a MASQUE-capable client.\n[Peer]\nPublicKey = " + pub + "\nEndpoint = engage.cloudflareclient.com:443\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25";
-        } else if (mode === "amnezia"){
-          conf = "[Interface]\n# Maximus WARP · AmneziaWG — " + name + "\nPrivateKey = " + priv + "\nAddress = " + addr + "\nDNS = 1.1.1.1\nMTU = " + mtu + "\nJc = 4\nJmin = 40\nJmax = 70\nS1 = 0\nS2 = 0\nH1 = 1\nH2 = 2\nH3 = 3\nH4 = 4\n\n[Peer]\nPublicKey = " + pub + "\nEndpoint = engage.cloudflareclient.com:2408\nAllowedIPs = 0.0.0.0/0, ::/0\nPersistentKeepalive = 25";
-        } else {
-          conf = "[Interface]\n# Maximus WARP · WireGuard — " + name + "\nPrivateKey = " + priv + "\nAddress = " + addr + "\nDNS = 1.1.1.1\nMTU = " + mtu + "\n\n[Peer]\nPublicKey = " + pub + "\nEndpoint = engage.cloudflareclient.com:2408\nAllowedIPs = 0.0.0.0/0, ::/0\nPersistentKeepalive = 25";
+  /* ---------------- advisor & backup ---------------- */
+  function renderAdvice() {
+    var tips = C.buildAdvice(state);
+    $("advice").innerHTML = tips.map(function (t) { return '<div class="verdict"><b>' + esc(t[0]) + "</b><p>" + esc(t[1]) + "</p></div>"; }).join("");
+  }
+  $("reAdvice").addEventListener("click", renderAdvice);
+  $("dlBackup").addEventListener("click", function () {
+    var data = {
+      app: "Maximus Panel", version: 1, exportedAt: new Date().toISOString(),
+      cfg: state.cfg, users: state.users, route: state.route, lab: state.lab,
+      warp: state.warp ? { mode: state.warp.mode, name: state.warp.name } : null // keys are never backed up
+    };
+    download("maximus-backup.json", JSON.stringify(data, null, 2), "application/json");
+    toast("پشتیبان خزانه دانلود شد");
+  });
+  $("upBackup").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var d = C.validateBackup(JSON.parse(rd.result), uuid);
+        if (!d) throw new Error("bad");
+        state.users = d.users; state.cfg = d.cfg; state.route = d.route; state.lab = d.lab || [];
+        state.subUser = 0; state.warp = null; // keys are never restored from a file
+        $("warpOut").textContent = "; هنوز تونلی ضرب نشده است.\n; شیوه را برگزین و «ضرب کن» را بزن.";
+        $("copyWarp").disabled = true; $("dlWarp").disabled = true;
+        $("dashWarpState").textContent = "تونلی ساخته نشده — از آهنگری WARP بساز";
+        renderCfg();
+        // FIX (was: buildRoute() overwrote the restored route with the
+        // form's old values, because the form was never filled from backup).
+        if (d.route) {
+          if (d.route.dns && d.route.dns.servers && d.route.dns.servers[0]) { $("dnsSel").value = d.route.dns.servers[0]; syncDD($("dnsSel")); }
+          $("proxyIp").value = d.route.proxyIp || "";
+          $("chainIn").value = (d.route.chainProxy || []).join("\n");
         }
-        state.warp = { mode: mode, name: name, conf: conf };
-        $("warpOut").textContent = conf;
-        $("copyWarp").disabled = false; $("dlWarp").disabled = false;
-        $("dashWarpState").textContent = "آخرین تونل: " + name + " (" + mode + ")";
-        toast("تونل ضرب شد ⚒");
-      });
-      $("copyWarp").addEventListener("click", function(){ if (state.warp) copyText(state.warp.conf, "کانفیگ WARP کپی شد ✓"); });
-      $("dlWarp").addEventListener("click", function(){ if (state.warp){ download(state.warp.name + ".conf", state.warp.conf); toast("فایل کانفیگ دانلود شد"); } });
+        renderAll(); renderLabLog(); buildRoute(); save();
+        toast("پشتیبان بازیابی شد ✓");
+      } catch (e) { toast("این فایل، پشتیبان معتبر ماکسیموس نیست"); }
+    };
+    rd.readAsText(f); this.value = "";
+  });
 
-      /* ---------------- panel connection ---------------- */
-      function renderCfg(){
-        $("cfgDomain").value = state.cfg.domain; $("cfgPort").value = state.cfg.port;
-        $("cfgPath").value = state.cfg.path; $("cfgWorker").value = state.cfg.worker;
-        $("cfgBase").textContent = baseUrl() + "/" + state.cfg.path + "/…";
-      }
-      $("applyCfg").addEventListener("click", function(){
-        var d = $("cfgDomain").value.trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
-        if (!d){ toast("دامنه را وارد کن"); return; }
-        state.cfg.domain = d;
-        state.cfg.port = Math.min(65535, Math.max(1, Number($("cfgPort").value) || 443));
-        state.cfg.path = $("cfgPath").value.trim().replace(/^\/+|\/+$/g, "") || "sub";
-        state.cfg.worker = $("cfgWorker").value.trim();
-        renderCfg(); renderSub(); toast("طومارها با نشانی تازه صادر شدند ✓");
+  /* ---------------- custom glass dropdowns ----------------
+     منوی بازشونده‌ی سفارشیِ هم‌تم با پنل (لیکوید گلس، آبی کهکشانی) روی سلکت بومی سوار می‌شود؛
+     خود سلکت پنهان در DOM می‌ماند تا همه‌ی منطق قبلی (مقدار، رویداد change، پر شدن پویای گزینه‌ها) دست‌نخورده کار کند. */
+  var openDDClose = null;
+  function enhanceSelect(sel) {
+    if (sel.getAttribute("data-dd")) return;
+    sel.setAttribute("data-dd", "1");
+    var wrap = document.createElement("div"); wrap.className = "dd";
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "dd-btn";
+    btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
+    // FIX: the hidden <select>'s <label> used to point at an invisible
+    // control; the button now carries the label and the label opens it.
+    var label = sel.id ? document.querySelector('label[for="' + sel.id + '"]') : null;
+    if (label) btn.setAttribute("aria-label", label.textContent.trim());
+    btn.innerHTML = '<span class="dd-val"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    var menu = document.createElement("ul");
+    menu.className = "dd-menu"; menu.setAttribute("role", "listbox");
+    wrap.appendChild(btn); wrap.appendChild(menu);
+    var valEl = btn.querySelector(".dd-val");
+    var focusIdx = -1;
+    function syncLabel() {
+      var o = sel.options[sel.selectedIndex];
+      valEl.textContent = o ? o.textContent : "—";
+    }
+    function setFocus(i) {
+      focusIdx = i;
+      var lis = menu.querySelectorAll("li");
+      lis.forEach(function (li, j) { li.classList.toggle("focused", j === i); });
+      // Guard: very old browsers / jsdom lack scrollIntoView — the menu
+      // must still open instead of throwing here.
+      if (lis[i] && typeof lis[i].scrollIntoView === "function") lis[i].scrollIntoView({ block: "nearest" });
+    }
+    function buildMenu() {
+      menu.innerHTML = "";
+      Array.prototype.forEach.call(sel.options, function (o, i) {
+        var li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", i === sel.selectedIndex ? "true" : "false");
+        li.innerHTML = "<span>" + esc(o.textContent) + '</span><svg class="dd-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+        li.addEventListener("click", function () { choose(i); });
+        li.addEventListener("mouseenter", function () { setFocus(i); });
+        menu.appendChild(li);
       });
+    }
+    function open() {
+      if (openDDClose && openDDClose !== close) openDDClose();
+      buildMenu(); syncLabel();
+      wrap.classList.remove("up");
+      var r = btn.getBoundingClientRect();
+      var need = Math.min(264, sel.options.length * 45 + 14);
+      if (r.bottom + need + 12 > window.innerHeight && r.top - need - 12 > 0) wrap.classList.add("up");
+      wrap.classList.add("open"); btn.setAttribute("aria-expanded", "true");
+      openDDClose = close;
+      setFocus(sel.selectedIndex < 0 ? 0 : sel.selectedIndex);
+    }
+    function close() {
+      if (!wrap.classList.contains("open")) return;
+      wrap.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
+      if (openDDClose === close) openDDClose = null;
+      focusIdx = -1;
+    }
+    function choose(i) {
+      if (i < 0 || i >= sel.options.length) { close(); return; }
+      if (sel.selectedIndex !== i) {
+        sel.selectedIndex = i;
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      syncLabel(); close(); btn.focus();
+    }
+    btn.addEventListener("click", function () { if (wrap.classList.contains("open")) close(); else open(); });
+    if (label) label.addEventListener("click", function (e) { e.preventDefault(); btn.focus(); if (wrap.classList.contains("open")) close(); else open(); });
+    wrap.addEventListener("keydown", function (e) {
+      if (!wrap.classList.contains("open")) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+        return;
+      }
+      if (e.key === "ArrowDown") { e.preventDefault(); setFocus(Math.min(sel.options.length - 1, focusIdx + 1)); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setFocus(Math.max(0, focusIdx - 1)); }
+      else if (e.key === "Home") { e.preventDefault(); setFocus(0); }
+      else if (e.key === "End") { e.preventDefault(); setFocus(sel.options.length - 1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(focusIdx); }
+      else if (e.key === "Escape") { e.preventDefault(); close(); btn.focus(); }
+      else if (e.key === "Tab") { close(); }
+    });
+    document.addEventListener("click", function (e) { if (!wrap.contains(e.target)) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    sel.addEventListener("change", syncLabel);
+    if (window.MutationObserver) new MutationObserver(function () { syncLabel(); if (wrap.classList.contains("open")) buildMenu(); }).observe(sel, { childList: true });
+    sel._ddSync = syncLabel;
+    syncLabel();
+  }
 
-      /* ---------------- network lab ---------------- */
-      var RESOLVERS = [
-        ["Cloudflare", "https://cloudflare-dns.com/dns-query"],
-        ["Google", "https://dns.google/resolve"],
-        ["Quad9", "https://dns.quad9.net:5053/dns-query"]
-      ];
-      function renderLabLog(){
-        var box = $("labLog");
-        if (!state.lab.length){ box.innerHTML = '<p class="empty">هنوز آزمونی ثبت نشده است؛ آزمون‌ها فقط با دستور تو آغاز می‌شوند.</p>'; $("exportLab").disabled = true; return; }
-        var html = '<div class="tblwrap"><table><thead><tr><th>آزمون</th><th>هدف</th><th>نتیجه</th><th>زمان</th></tr></thead><tbody>';
-        state.lab.slice().reverse().forEach(function(r){
-          html += "<tr><td class='cell-main'><b>" + esc(r.test) + "</b></td><td data-label='هدف'><span class='mono ltr' style='font-size:12.5px'>" + esc(r.target) + "</span></td><td data-label='نتیجه'>" + esc(r.result) + "</td><td data-label='زمان'>" + esc(r.when) + "</td></tr>";
-        });
-        box.innerHTML = html + "</tbody></table></div>";
-        $("exportLab").disabled = false;
-      }
-      function logLab(test, target, result){
-        state.lab.push({ test: test, target: target, result: result, when: new Date().toLocaleTimeString("fa-IR") });
-        renderLabLog();
-      }
-      $("runDoh").addEventListener("click", function(){
-        var name = $("dohName").value.trim() || "cloudflare.com";
-        var btn = this; btn.disabled = true; btn.textContent = "در حال آزمون…";
-        var box = $("dohResults"); box.innerHTML = "";
-        var jobs = RESOLVERS.map(function(r){
-          var url = r[1].indexOf("dns.google") > -1
-            ? r[1] + "?name=" + encodeURIComponent(name) + "&type=A"
-            : r[1] + "?name=" + encodeURIComponent(name) + "&type=A";
-          var t0 = performance.now();
-          return fetch(url, { headers: { "accept": "application/dns-json" } })
-            .then(function(res){ return res.json().then(function(j){ return { name: r[0], ms: Math.round(performance.now() - t0), ok: res.ok, ans: (j.Answer || []).length }; }); })
-            .catch(function(){ return { name: r[0], ms: null, ok: false, ans: 0 }; });
-        });
-        Promise.all(jobs).then(function(results){
-          var html = "";
-          results.forEach(function(r){
-            html += '<p style="margin:0 0 6px">' + (r.ok ? '<span class="pill ok">پاسخ داد</span>' : '<span class="pill off">بی‌پاسخ</span>') +
-              " <b>" + r.name + "</b> " + (r.ok ? '<span class="hint">' + faNum(r.ms) + " ms · " + faNum(r.ans) + " رکورد A</span>" : '<span class="hint">خطای شبکه یا CORS</span>') + "</p>";
-            logLab("DoH · " + r.name, name, r.ok ? (r.ms + "ms · " + r.ans + " A") : "بی‌پاسخ");
-          });
-          box.innerHTML = html;
-          btn.disabled = false; btn.textContent = "آغاز آزمون";
-        });
-      });
-      function ipToInt(ip){ return ip.split(".").reduce(function(s, o){ return (s << 8) + Number(o); }, 0) >>> 0; }
-      function intToIp(n){ return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."); }
-      $("runCidr").addEventListener("click", function(){
-        var raw = $("cidrIn").value.trim();
-        var m = raw.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
-        var box = $("cidrResults");
-        if (!m){ box.innerHTML = '<p><span class="pill off">فرمت نادرست</span> <span class="hint">مثال: 104.16.0.0/13</span></p>'; return; }
-        var base = ipToInt(m[1]), bits = Number(m[2]);
-        if (bits < 8 || bits > 30){ box.innerHTML = '<p><span class="pill off">پیشوند نامعتبر</span> <span class="hint">بین /۸ تا /۳۰</span></p>'; return; }
-        var size = Math.pow(2, 32 - bits), mask = (0xFFFFFFFF << (32 - bits)) >>> 0, net = (base & mask) >>> 0;
-        var count = Math.min(64, Math.max(1, Number($("cidrCount").value) || 8));
-        var seen = {}, ips = [];
-        while (ips.length < count){
-          var cand = intToIp((net + Math.floor(Math.random() * size)) >>> 0);
-          if (!seen[cand]){ seen[cand] = 1; ips.push(cand); }
-        }
-        box.innerHTML = '<div class="linkbox">' + ips.join("\n") + "</div>" +
-          '<div class="row" style="margin-top:10px; align-items:center"><button class="btn small" id="copyIps">کپی IPها</button><span class="hint">از بازه‌ی ' + esc(raw) + " · " + faNum(size) + " آدرس</span></div>";
-        $("copyIps").addEventListener("click", function(){ copyText(ips.join("\n"), "IPها کپی شدند ✓"); });
-        logLab("نمونه‌گیری CIDR", raw, count + " IP نمونه");
-      });
-      $("exportLab").addEventListener("click", function(){
-        download("maximus-lab-results.json", JSON.stringify(state.lab, null, 2), "application/json");
-        toast("خروجی JSON دانلود شد");
-      });
+  /* ---------------- init ---------------- */
+  document.querySelectorAll("select").forEach(enhanceSelect);
+  function renderAll() { renderUsers(); renderSub(); save(); }
+  applyTheme();
+  renderCfg();
+  // Restore the saved routing form before buildRoute() regenerates it,
+  // otherwise the defaults would overwrite the stored route on every load.
+  if (stored && stored.route) {
+    if (stored.route.dns && stored.route.dns.servers && stored.route.dns.servers[0]) { $("dnsSel").value = stored.route.dns.servers[0]; }
+    $("proxyIp").value = stored.route.proxyIp || "";
+    $("chainIn").value = (stored.route.chainProxy || []).join("\n");
+  }
+  renderAll(); renderLabLog(); buildRoute(); renderAdvice();
+  document.querySelectorAll("select").forEach(function (s) { if (s._ddSync) s._ddSync(); });
+  showPage("dash");
+})();
 
-      /* ---------------- routing ---------------- */
-      function buildRoute(){
-        var chain = $("chainIn").value.split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
-        state.route = {
-          dns: { servers: [$("dnsSel").value], private: true },
-          proxyIp: $("proxyIp").value.trim() || null,
-          chainProxy: chain,
-          telegramWebProxy: baseUrl() + "/tg",
-          updatedAt: new Date().toISOString()
-        };
-        $("routeOut").textContent = JSON.stringify(state.route, null, 2);
-        return state.route;
-      }
-      $("buildRoute").addEventListener("click", function(){ buildRoute(); toast("سند مسیریابی ساخته شد ✓"); });
-      $("copyRoute").addEventListener("click", function(){ copyText(JSON.stringify(buildRoute(), null, 2), "سند مسیریابی کپی شد ✓"); });
-      $("tgProxy").addEventListener("click", function(){ $("tgHint").hidden = false; copyText(baseUrl() + "/tg", "نشانی پروکسی تلگرام کپی شد ✓"); });
-
-      /* ---------------- advisor & backup ---------------- */
-      function renderAdvice(){
-        var tips = [];
-        var full = state.users.filter(function(u){ return u.quota && u.used / u.quota >= 0.95; });
-        var dying = state.users.filter(function(u){ return u.days > 0 && u.days <= 5; });
-        if (full.length) tips.push(["حجمِ در آستانه‌ی پایان", full.map(function(u){ return u.name; }).join("، ") + " به سقف حجم رسیده‌اند؛ پیش از قطع شدن، سهمیه را تمدید کن."]);
-        if (dying.length) tips.push(["اعتبار رو به پایان", dying.map(function(u){ return u.name; }).join("، ") + " کمتر از ۵ روز اعتبار دارند؛ طومار تازه صادر کن."]);
-        if (!state.warp) tips.push(["آهنگری بیکار است", "هنوز هیچ تونل WARP ضرب نشده؛ برای مسیر پشتیبان، یک کانفیگ WireGuard بساز و نگه دار."]);
-        if (!state.cfg.worker) tips.push(["Worker متصل نیست", "نشانی Worker در بخش اتصال پنل خالی است؛ تا وقتی واردش نکنی، ثبت رسمی حساب WARP و به‌روزرسانی داخل پنل در دسترس نیست."]);
-        if (!state.route) tips.push(["سند مسیریابی ساخته نشده", "در بخش مسیریابی، DNS و ProxyIP را تعیین و سند را بساز تا کانفیگ‌ها یکدست بمانند."]);
-        if (!tips.length) tips.push(["لژیون در آماده‌باش کامل", "همه‌چیز مرتب است: حجم‌ها سالم، تونل WARP آماده و مسیریابی تنظیم شده. قدرت و افتخار!"]);
-        $("advice").innerHTML = tips.map(function(t){ return '<div class="verdict"><b>' + esc(t[0]) + "</b><p>" + esc(t[1]) + "</p></div>"; }).join("");
-      }
-      $("reAdvice").addEventListener("click", renderAdvice);
-      $("dlBackup").addEventListener("click", function(){
-        var data = { app: "Maximus Panel", version: 1, exportedAt: new Date().toISOString(), cfg: state.cfg, users: state.users, route: state.route };
-        download("maximus-backup.json", JSON.stringify(data, null, 2), "application/json");
-        toast("پشتیبان خزانه دانلود شد");
-      });
-      $("upBackup").addEventListener("change", function(){
-        var f = this.files[0]; if (!f) return;
-        var rd = new FileReader();
-        rd.onload = function(){
-          try {
-            var d = JSON.parse(rd.result);
-            if (!d || !Array.isArray(d.users)) throw new Error("bad");
-            state.users = d.users; if (d.cfg) state.cfg = d.cfg; state.route = d.route || null; state.subUser = 0;
-            renderCfg(); renderAll(); buildRoute();
-            toast("پشتیبان بازیابی شد ✓");
-          } catch(e){ toast("این فایل، پشتیبان معتبر ماکسیموس نیست"); }
-        };
-        rd.readAsText(f); this.value = "";
-      });
-
-      /* ---------------- custom glass dropdowns ----------------
-         منوی بازشونده‌ی سفارشیِ هم‌تم با پنل (لیکوید گلس، آبی کهکشانی) روی سلکت بومی سوار می‌شود؛
-         خود سلکت پنهان در DOM می‌ماند تا همه‌ی منطق قبلی (مقدار، رویداد change، پر شدن پویای گزینه‌ها) دست‌نخورده کار کند. */
-      var openDDClose = null;
-      function enhanceSelect(sel){
-        if (sel.getAttribute("data-dd")) return;
-        sel.setAttribute("data-dd", "1");
-        var wrap = document.createElement("div"); wrap.className = "dd";
-        sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel);
-        var btn = document.createElement("button");
-        btn.type = "button"; btn.className = "dd-btn";
-        btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false");
-        btn.innerHTML = '<span class="dd-val"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
-        var menu = document.createElement("ul");
-        menu.className = "dd-menu"; menu.setAttribute("role", "listbox");
-        wrap.appendChild(btn); wrap.appendChild(menu);
-        var valEl = btn.querySelector(".dd-val");
-        var focusIdx = -1;
-        function syncLabel(){
-          var o = sel.options[sel.selectedIndex];
-          valEl.textContent = o ? o.textContent : "—";
-        }
-        function setFocus(i){
-          focusIdx = i;
-          var lis = menu.querySelectorAll("li");
-          lis.forEach(function(li, j){ li.classList.toggle("focused", j === i); });
-          if (lis[i]) lis[i].scrollIntoView({ block: "nearest" });
-        }
-        function buildMenu(){
-          menu.innerHTML = "";
-          Array.prototype.forEach.call(sel.options, function(o, i){
-            var li = document.createElement("li");
-            li.setAttribute("role", "option");
-            li.setAttribute("aria-selected", i === sel.selectedIndex ? "true" : "false");
-            li.innerHTML = "<span>" + esc(o.textContent) + '</span><svg class="dd-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
-            li.addEventListener("click", function(){ choose(i); });
-            li.addEventListener("mouseenter", function(){ setFocus(i); });
-            menu.appendChild(li);
-          });
-        }
-        function open(){
-          if (openDDClose && openDDClose !== close) openDDClose();
-          buildMenu(); syncLabel();
-          wrap.classList.remove("up");
-          var r = btn.getBoundingClientRect();
-          var need = Math.min(264, sel.options.length * 45 + 14);
-          if (r.bottom + need + 12 > window.innerHeight && r.top - need - 12 > 0) wrap.classList.add("up");
-          wrap.classList.add("open"); btn.setAttribute("aria-expanded", "true");
-          openDDClose = close;
-          setFocus(sel.selectedIndex < 0 ? 0 : sel.selectedIndex);
-        }
-        function close(){
-          if (!wrap.classList.contains("open")) return;
-          wrap.classList.remove("open"); btn.setAttribute("aria-expanded", "false");
-          if (openDDClose === close) openDDClose = null;
-          focusIdx = -1;
-        }
-        function choose(i){
-          if (i < 0 || i >= sel.options.length){ close(); return; }
-          if (sel.selectedIndex !== i){
-            sel.selectedIndex = i;
-            sel.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-          syncLabel(); close(); btn.focus();
-        }
-        btn.addEventListener("click", function(){ if (wrap.classList.contains("open")) close(); else open(); });
-        wrap.addEventListener("keydown", function(e){
-          if (!wrap.classList.contains("open")){
-            if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); }
-            return;
-          }
-          if (e.key === "ArrowDown"){ e.preventDefault(); setFocus(Math.min(sel.options.length - 1, focusIdx + 1)); }
-          else if (e.key === "ArrowUp"){ e.preventDefault(); setFocus(Math.max(0, focusIdx - 1)); }
-          else if (e.key === "Home"){ e.preventDefault(); setFocus(0); }
-          else if (e.key === "End"){ e.preventDefault(); setFocus(sel.options.length - 1); }
-          else if (e.key === "Enter" || e.key === " "){ e.preventDefault(); choose(focusIdx); }
-          else if (e.key === "Escape"){ e.preventDefault(); close(); btn.focus(); }
-          else if (e.key === "Tab"){ close(); }
-        });
-        document.addEventListener("click", function(e){ if (!wrap.contains(e.target)) close(); });
-        sel.addEventListener("change", syncLabel);
-        if (window.MutationObserver) new MutationObserver(function(){ syncLabel(); if (wrap.classList.contains("open")) buildMenu(); }).observe(sel, { childList: true });
-        sel._ddSync = syncLabel;
-        syncLabel();
-      }
-
-      /* ---------------- init ---------------- */
-      document.querySelectorAll("select").forEach(enhanceSelect);
-      function renderAll(){ renderUsers(); renderSub(); }
-      renderCfg(); renderAll(); renderLabLog(); buildRoute(); renderAdvice();
-      document.querySelectorAll("select").forEach(function(s){ if (s._ddSync) s._ddSync(); });
-      showPage("dash");
-    </script>
+</script>
   </body>
 </html>

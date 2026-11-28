@@ -1,0 +1,22 @@
+{
+  "description": "Maximus Panel — Roman gladiator themed VPN connection panel (galactic-blue light/dark, liquid glass). Persian RTL, static, no backend.",
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "playwright": "^1.49.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "name": "maximus-panel",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node --check src/app.js && node --check src/lib/core.js && node --check src/lib/x25519.js && node --check scripts/build.mjs && node --check scripts/serve.mjs && node --check scripts/e2e.mjs",
+    "dev": "node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test tests/core.test.mjs tests/x25519.test.mjs tests/build.test.mjs tests/dom.test.mjs",
+    "test:e2e": "node scripts/e2e.mjs"
+  },
+  "version": "1.0.0"
+}

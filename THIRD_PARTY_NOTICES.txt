@@ -1,0 +1,22 @@
+Maximus Panel — third-party notices
+
+1. qrcode-generator 1.4.4 (vendored as vendor/qrcode.min.js)
+   https://github.com/kazuhikoarase/qrcode-generator
+   License: MIT
+   Copyright (c) 2009 Kazuhiko Arase
+   Used to draw the subscription QR code on a canvas, fully offline.
+   The panel previously loaded the `qrcode` npm package from a CDN URL
+   (build/qrcode.min.js) that returns 404, so QR never worked; the
+   vendored qrcode-generator replaces it.
+
+2. Google Fonts — Vazirmatn and Cinzel (loaded from fonts.googleapis.com
+   at runtime, with system-font fallbacks if offline)
+   Vazirmatn: OFL-1.1, Copyright (c) 2015-2022 Vazirmatn contributors.
+   Cinzel: OFL-1.1, Copyright (c) 2012 Natanael Gama.
+
+3. NightLine (https://github.com/youdidking/NightLine)
+   Only its public eight-section panel structure was used as a model
+   (Subscription, Subscribers, WARP Workshop, Panel Connection, Network
+   Lab, Routing/DNS, Advisor, Security/Backup). No code was copied from
+   it; its licence is NOASSERTION, so nothing was taken from its source.
+   All code, styles and images in this repository are original.

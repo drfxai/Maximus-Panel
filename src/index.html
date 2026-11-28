@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Maximus Panel</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
+    <script src="../vendor/qrcode.min.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside>
+        <div class="brand">
+          <span class="spqr">S·P·Q·R</span>
+          <h1>پنل ماکسیموس</h1>
+          <p>فرماندهی اتصال‌ها، به سبک روم</p>
+        </div>
+        <nav id="mainNav" aria-label="بخش‌های پنل"></nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="تغییر تم روشن / تیره">🌙 تم: سیستم</button>
+        <div class="side-note">
+          <span class="latin">FORTITUDO ET HONOR</span>
+          قدرت و افتخار — هر اتصال، یک لژیون؛ هر کاربر، یک گلادیاتور در میدان.
+        </div>
+      </aside>
+
+      <main>
+        <!-- ============ I. DASHBOARD ============ -->
+        <section class="page" data-page="dash">
+          <div class="hero">
+            <img src="../assets/colosseum.webp" alt="نقاشی سینمایی کولوسئوم روم در غروب، با پرچم‌های سرخ امپراتوری" />
+            <div class="shade"></div>
+            <div class="hero-in">
+              <p class="kicker">MAXIMUS PANEL · COLOSSEUM</p>
+              <h2>کولوسئوم دیجیتال تو آماده‌ی نبرد است</h2>
+              <p>از همین تالار فرماندهی، گلادیاتورها (کاربران) را مدیریت کن، تونل‌های WARP را در آهنگری بساز و میدان شبکه را در آزمایشگاه بیازما.</p>
+              <p class="quote">«آنچه در زندگی انجام می‌دهیم، در ابدیت بازتاب می‌یابد.» <span>— ماکسیموس، گلادیاتور (۲۰۰۰)</span></p>
+            </div>
+          </div>
+
+          <div class="grid stats">
+            <div class="card stat"><b id="stUsers">۰</b><span>گلادیاتور (کاربر)</span></div>
+            <div class="card stat"><b id="stActive">۰</b><span>فعال در میدان</span></div>
+            <div class="card stat"><b id="stTraffic">۰ GB</b><span>ترافیک مصرف‌شده</span></div>
+            <div class="card stat"><b id="stDays">۰</b><span>روز اعتبار باقی‌مانده (میانگین)</span></div>
+          </div>
+
+          <div class="grid two" style="margin-top:16px">
+            <div class="card">
+              <h3>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20 20 4M20 4h-6M20 4v6M7 13l4 4M5 11l8 8"/></svg>
+                میان‌برهای فرمانده
+              </h3>
+              <div class="row" style="align-items:center">
+                <button class="btn" data-goto="users">＋ ساخت گلادیاتور تازه</button>
+                <button class="btn gold" data-goto="warp">ساخت تونل WARP</button>
+                <button class="btn ghost" data-goto="lab">آزمایش میدان شبکه</button>
+              </div>
+              <p class="hint" style="margin-top:12px">ساختار این پنل از NightLine الگو گرفته شده: هشت بخش، از اشتراک و مشترکین تا کارگاه WARP، آزمایشگاه شبکه، مسیریابی و امنیت — این‌جا با معماری و نام‌گذاری رومی.</p>
+            </div>
+            <div class="card">
+              <div class="helmet-band">
+                <img src="../assets/helmet.webp" alt="کلاه‌خود برنزی گلادیاتور با پر سرخ، شمشیر گلادیوس و حلقه‌ی برگ‌بو" />
+                <div class="grow">
+                  <h3 style="margin-top:0">وضعیت جبهه‌ها</h3>
+                  <p style="margin:0 0 6px"><span class="pill ok">VLESS</span> <span class="hint">لژیون اصلی — آماده‌ی خدمت</span></p>
+                  <p style="margin:0 0 6px"><span class="pill ok">Trojan</span> <span class="hint">اسب تروآ — آماده‌ی خدمت</span></p>
+                  <p style="margin:0"><span class="pill warn">WARP</span> <span class="hint" id="dashWarpState">تونلی ساخته نشده — از آهنگری WARP بساز</span></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <h3>آخرین گلادیاتورها</h3>
+            <div id="dashUsers"></div>
+          </div>
+        </section>
+
+        <!-- ============ II. SUBSCRIPTION ============ -->
+        <section class="page" data-page="sub">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">II · SUBSCRIPTIO</span></div>
+            <h2>اشتراک — طومار اتصال</h2>
+            <p>برای هر گلادیاتور یک طومار (لینک اشتراک) صادر می‌شود؛ کافی است آن را در کلاینت وارد کند تا به همه‌ی کانفیگ‌هایش برسد.</p>
+          </div>
+          <div class="card">
+            <div class="field" style="max-width:340px">
+              <label for="subUserSel">گلادیاتور</label>
+              <select id="subUserSel"></select>
+            </div>
+            <div class="sub-flex" style="margin-top:8px">
+              <div class="qrbox">
+                <canvas id="qrCanvas" width="176" height="176"></canvas>
+                <p class="hint" id="qrFallback" hidden>QR در دسترس نیست — از لینک اشتراک استفاده کن.</p>
+                <p>QR طومار اشتراک — با کلاینت اسکن کن</p>
+              </div>
+              <div class="grow">
+                <label>لینک اشتراک (Subscription URL)</label>
+                <div class="linkbox" id="subUrl"></div>
+                <div class="row" style="margin-top:10px; align-items:center">
+                  <button class="btn small" id="copySub">کپی لینک اشتراک</button>
+                  <button class="btn small ghost" id="copyVless">کپی کانفیگ VLESS</button>
+                  <button class="btn small ghost" id="copyTrojan">کپی کانفیگ Trojan</button>
+                </div>
+                <hr class="divider" />
+                <label>کانفیگ VLESS</label>
+                <div class="linkbox" id="vlessLink"></div>
+                <label style="margin-top:12px">کانفیگ Trojan</label>
+                <div class="linkbox" id="trojanLink"></div>
+              </div>
+            </div>
+          </div>
+          <div class="grid three" style="margin-top:16px">
+            <div class="card"><h3>v2rayNG</h3><p class="hint">اندروید — لینک اشتراک را از بخش Subscriptions وارد کن و به‌روزرسانی بزن.</p></div>
+            <div class="card"><h3>Streisand / FoXray</h3><p class="hint">آیفون و مک — QR طومار را اسکن کن یا لینک را بچسبان.</p></div>
+            <div class="card"><h3>NekoBox / Hiddify</h3><p class="hint">چندسکویی — پروفایل اشتراک را با همان لینک بساز؛ کانفیگ‌ها خودکار تازه می‌شوند.</p></div>
+          </div>
+        </section>
+
+        <!-- ============ III. USERS ============ -->
+        <section class="page" data-page="users">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">III · GLADIATORES</span></div>
+            <h2>گلادیاتورها — مشترکین</h2>
+            <p>هر مشترک یک گلادیاتور است: حجم، روزهای اعتبار و پروتکلش را تعیین کن؛ طومارش خودکار صادر می‌شود.</p>
+          </div>
+          <div class="card">
+            <h3>فراخوان گلادیاتور تازه</h3>
+            <form id="addUserForm">
+              <div class="row">
+                <div class="field"><label for="nuName">نام گلادیاتور</label><input type="text" id="nuName" required placeholder="مثلاً: کاسیوس" /></div>
+                <div class="field"><label for="nuProto">پروتکل</label>
+                  <select id="nuProto"><option value="vless">VLESS</option><option value="trojan">Trojan</option></select></div>
+                <div class="field"><label for="nuQuota">حجم (GB)</label><input type="number" id="nuQuota" min="1" max="10000" value="50" required /></div>
+                <div class="field"><label for="nuDays">اعتبار (روز)</label><input type="number" id="nuDays" min="1" max="3650" value="30" required /></div>
+                <button class="btn" type="submit">به میدان بفرست</button>
+              </div>
+            </form>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="row" style="align-items:center; margin-bottom:12px">
+              <h3 style="margin:0" class="grow">فهرست لژیون</h3>
+              <div class="field" style="flex:0 1 240px"><input type="text" id="userSearch" placeholder="جست‌وجوی نام…" aria-label="جست‌وجوی کاربر" /></div>
+            </div>
+            <div class="tblwrap"><table>
+              <thead><tr><th>گلادیاتور</th><th>پروتکل</th><th>مصرف / حجم</th><th>اعتبار</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+              <tbody id="usersBody"></tbody>
+            </table></div>
+            <div class="empty" id="usersEmpty" hidden>گلادیاتوری با این نام در میدان نیست.</div>
+          </div>
+        </section>
+
+        <!-- ============ IV. WARP WORKSHOP ============ -->
+        <section class="page" data-page="warp">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">IV · OFFICINA WARP</span></div>
+            <h2>آهنگری WARP — کارگاه تونل</h2>
+            <p>در آهنگری، برای هر سرباز یک زره‌ی تک‌نفره (کانفیگ تک-Peer) ضرب می‌شود: WireGuard کلاسیک، MASQUE یا AmneziaWG.</p>
+          </div>
+          <div class="grid two">
+            <div class="card">
+              <h3>ضرب کانفیگ تازه</h3>
+              <div class="field"><label for="warpMode">شیوه‌ی ساخت</label>
+                <select id="warpMode">
+                  <option value="wireguard">WireGuard — تک Peer</option>
+                  <option value="masque">MASQUE — تونل روی QUIC</option>
+                  <option value="amnezia">AmneziaWG — مقاوم در برابر شناسایی</option>
+                </select></div>
+              <div class="field"><label for="warpName">نام تونل</label><input type="text" id="warpName" value="legion-warp-1" /></div>
+              <div class="field"><label for="warpMtu">MTU <small>(پیش‌فرض ۱۲۸۰ برای WARP)</small></label><input type="number" id="warpMtu" value="1280" min="576" max="1500" /></div>
+              <button class="btn gold" id="genWarp">⚒ ضرب کن</button>
+              <p class="hint">کلید خصوصی روی همین دستگاه ساخته می‌شود و جایی فرستاده نمی‌شود؛ کلید عمومی با X25519 واقعی از آن مشتق می‌شود. کلید خصوصی در حافظه‌ی مرورگر ذخیره نمی‌شود — پس از بستن صفحه، کانفیگ را دوباره بساز یا فایلش را نگه دار. MASQUE به‌صورت پروفایل JSON صادر می‌شود، نه .conf.</p>
+            </div>
+            <div class="card">
+              <h3>کانفیگ ضرب‌شده</h3>
+              <pre class="code" id="warpOut">; هنوز تونلی ضرب نشده است.
+; شیوه را برگزین و «ضرب کن» را بزن.</pre>
+              <div class="row" style="margin-top:12px; align-items:center">
+                <button class="btn small" id="copyWarp" disabled>کپی کانفیگ</button>
+                <button class="btn small ghost" id="dlWarp" disabled>دانلود .conf</button>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3>ثبت حساب Cloudflare WARP</h3>
+            <p class="hint" style="margin-top:0">ثبت رسمی حساب WARP (دریافت کلید و رزرو آدرس‌ها از API کلودفلر) نیازمند اتصال پنل به Worker است؛ در بخش «اتصال پنل» نشانی Worker را وارد کن. تا آن زمان، آهنگری کانفیگ را با کلید محلی ضرب می‌کند و رزروها (Reserved) را صفر می‌گذارد.</p>
+          </div>
+        </section>
+
+        <!-- ============ V. PANEL CONNECTION ============ -->
+        <section class="page" data-page="connect">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">V · CONEXIO</span></div>
+            <h2>اتصال پنل — جاده‌های امپراتوری</h2>
+            <p>نشانی Worker و دامنه‌ی اشتراک را این‌جا تعیین کن؛ همه‌ی طومارها و کانفیگ‌های پنل با همین نشانی ساخته می‌شوند.</p>
+          </div>
+          <div class="card">
+            <div class="row">
+              <div class="field"><label for="cfgDomain">دامنه‌ی اشتراک</label><input type="text" id="cfgDomain" class="ltr" value="maximus.drfx.online" /></div>
+              <div class="field"><label for="cfgPort">پورت</label><input type="number" id="cfgPort" class="ltr" value="443" min="1" max="65535" /></div>
+            </div>
+            <div class="row" style="margin-top:13px">
+              <div class="field"><label for="cfgPath">مسیر اشتراک <small>(پنهان نگهش دار)</small></label><input type="text" id="cfgPath" class="ltr" value="sub-legion" /></div>
+              <div class="field"><label for="cfgWorker">نشانی Worker <small>(اختیاری)</small></label><input type="text" id="cfgWorker" class="ltr" placeholder="https://maximus-panel.workers.dev" /></div>
+            </div>
+            <div class="row" style="margin-top:16px; align-items:center">
+              <button class="btn" id="applyCfg">اعمال روی همه‌ی طومارها</button>
+              <span class="hint" id="cfgState">نشانی پایه‌ی فعلی: <span class="mono ltr" id="cfgBase"></span></span>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3>نقشه‌ی استقرار روی Cloudflare</h3>
+            <ul class="checks">
+              <li><span class="seal done">✓</span><div><b>Worker پنل را منتشر کن</b><span>همان Worker تک‌فایلی الگو (NightLine) با wrangler deploy — نه نصب‌کننده‌ی شخص ثالث.</span></div></li>
+              <li><span class="seal done">✓</span><div><b>توکن Cloudflare را محدود بساز</b><span>فقط دسترسی Workers و DNS همان زون؛ بعد از استقرار، توکن نصب را لغو کن.</span></div></li>
+              <li><span class="seal">!</span><div><b>مسیر اشتراک را مثل رمز نگه دار</b><span>هرکس مسیر و شناسه‌ی کاربر را داشته باشد، به طومار او می‌رسد.</span></div></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ============ VI. NETWORK LAB ============ -->
+        <section class="page" data-page="lab">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">VI · LABORATORIUM</span></div>
+            <h2>آزمایشگاه شبکه — میدان آزمون</h2>
+            <p>دو آزمون واقعی، همین‌جا در مرورگر: سنجش پاسخ‌گویی ریزالورهای DNS over HTTPS و نمونه‌گیری از بازه‌های CIDR برای یافتن IPهای تمیز.</p>
+          </div>
+          <div class="grid two">
+            <div class="card">
+              <h3>آزمون ریزالورهای DoH</h3>
+              <div class="field"><label for="dohName">نام دامنه برای Resolve</label><input type="text" id="dohName" class="ltr" value="cloudflare.com" /></div>
+              <button class="btn" id="runDoh">آغاز آزمون</button>
+              <div id="dohResults" style="margin-top:14px"></div>
+            </div>
+            <div class="card">
+              <h3>نمونه‌گیری CIDR</h3>
+              <div class="field"><label for="cidrIn">بازه‌ی CIDR</label><input type="text" id="cidrIn" class="ltr" value="104.16.0.0/13" /></div>
+              <div class="field"><label for="cidrCount">تعداد نمونه</label><input type="number" id="cidrCount" value="8" min="1" max="64" /></div>
+              <button class="btn gold" id="runCidr">نمونه بگیر</button>
+              <div id="cidrResults" style="margin-top:14px"></div>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <div class="row" style="align-items:center">
+              <h3 style="margin:0" class="grow">دفتر نبرد — نتایج آزمون‌ها</h3>
+              <button class="btn small ghost" id="exportLab" disabled>خروجی JSON نتایج</button>
+              <button class="btn small ghost" id="clearLab">پاک کردن دفتر</button>
+            </div>
+            <div id="labLog"><p class="empty">هنوز آزمونی ثبت نشده است؛ آزمون‌ها فقط با دستور تو آغاز می‌شوند.</p></div>
+          </div>
+        </section>
+
+        <!-- ============ VII. ROUTING & DNS ============ -->
+        <section class="page" data-page="route">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">VII · VIAE ET DNS</span></div>
+            <h2>مسیریابی و DNS — جاده‌ها و نام‌ها</h2>
+            <p>DNS خصوصی، ProxyIP و پروکسی زنجیره‌ای را تنظیم کن؛ سند مسیریابی (JSON) همان لحظه ساخته می‌شود.</p>
+          </div>
+          <div class="grid two">
+            <div class="card">
+              <h3>تنظیمات جاده‌ها</h3>
+              <div class="field"><label for="dnsSel">DNS خصوصی (DoH)</label>
+                <select id="dnsSel">
+                  <option value="https://cloudflare-dns.com/dns-query">Cloudflare — 1.1.1.1</option>
+                  <option value="https://dns.google/dns-query">Google — 8.8.8.8</option>
+                  <option value="https://dns.quad9.net/dns-query">Quad9 — 9.9.9.9</option>
+                </select></div>
+              <div class="field"><label for="proxyIp">ProxyIP <small>(برای عبور از IP تمیز کلودفلر)</small></label><input type="text" id="proxyIp" class="ltr" placeholder="104.16.85.20" /></div>
+              <div class="field"><label for="chainIn">پروکسی زنجیره‌ای <small>(هر سطر یک پرش؛ خالی = بدون زنجیره)</small></label>
+                <textarea id="chainIn" rows="3" class="ltr" placeholder="socks5://127.0.0.1:1080"></textarea></div>
+              <button class="btn" id="buildRoute">ساخت سند مسیریابی</button>
+            </div>
+            <div class="card">
+              <h3>سند مسیریابی</h3>
+              <pre class="code" id="routeOut">{}</pre>
+              <div class="row" style="margin-top:12px; align-items:center">
+                <button class="btn small" id="copyRoute">کپی JSON</button>
+                <button class="btn small ghost" id="tgProxy">پروکسی رسمی وب تلگرام</button>
+              </div>
+              <p class="hint" id="tgHint" hidden>برای وب تلگرام، همین دامنه‌ی اشتراک با مسیر <span class="mono ltr">/tg</span> به‌عنوان پروکسی MTProto در کلاینت تلگرام وارد می‌شود — روی Worker باید مسیر پروکسی فعال باشد.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ VIII. ADVISOR & SECURITY ============ -->
+        <section class="page" data-page="secure">
+          <div class="page-head">
+            <div class="rn-line"><span class="latin">VIII · CONSILIUM ET SECURITAS</span></div>
+            <h2>مشاور و امنیت — شورای جنگ و خزانه</h2>
+            <p>مشاور پنل، وضعیت لژیون را می‌خواند و فرمان‌های عملی می‌دهد؛ خزانه هم پشتیبان کامل وضعیت پنل را صادر می‌کند.</p>
+          </div>
+          <div class="grid two">
+            <div class="card">
+              <h3>فرمان‌های مشاور</h3>
+              <div id="advice"></div>
+              <button class="btn ghost small" id="reAdvice">بازخوانی وضعیت</button>
+            </div>
+            <div class="card">
+              <h3>چک‌لیست امنیت دژ</h3>
+              <ul class="checks">
+                <li><span class="seal done">✓</span><div><b>توکن Cloudflare حداقلی</b><span>فقط Workers و DNS همان زون؛ توکن نصب را بعد از استقرار لغو کن.</span></div></li>
+                <li><span class="seal done">✓</span><div><b>مسیر اشتراک محرمانه</b><span>مسیر پیش‌فرض را عوض کن و در کانال عمومی منتشرش نکن.</span></div></li>
+                <li><span class="seal">!</span><div><b>پشتیبان دوره‌ای</b><span>پیش از هر به‌روزرسانی پنل، از خزانه پشتیبان بگیر.</span></div></li>
+                <li><span class="seal">!</span><div><b>سهمیه برای هر گلادیاتور</b><span>حجم و روزهای اعتبار را محدود بگذار تا یک طومار لو رفته، کل لژیون را زمین‌گیر نکند.</span></div></li>
+              </ul>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <h3>خزانه — پشتیبان‌گیری و بازیابی</h3>
+            <p class="hint" style="margin-top:0">پشتیبان شامل گلادیاتورها، تنظیمات اتصال، سند مسیریابی و دفتر آزمایشگاه است و فقط روی دستگاه تو ذخیره می‌شود. گلادیاتورها و تنظیمات به‌صورت خودکار در همین مرورگر هم ذخیره می‌شوند؛ کلید خصوصی WARP هرگز ذخیره نمی‌شود.</p>
+            <div class="row" style="align-items:center">
+              <button class="btn gold" id="dlBackup">دانلود پشتیبان (JSON)</button>
+              <label class="btn ghost" for="upBackup" style="margin:0; cursor:pointer">بازیابی از فایل</label>
+              <input type="file" id="upBackup" accept="application/json" hidden />
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="lib/x25519.js"></script>
+    <script src="lib/core.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
