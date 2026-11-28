@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.1 — 2026-11-28 — Visual setup guide (INSTALL.md)
+
+- Very simple, picture-first installation guide in 4 steps
+  (`INSTALL.md` in English, plus `INSTALL-fa.md`, `INSTALL-ru.md`,
+  `INSTALL-zh.md`): deploy the Worker, open the panel, create a user,
+  connect in v2rayNG / Hiddify / Streisand. Commands copied verbatim
+  from `worker/README.md`. Linked from the top of every README.
+  The 4 step pictures (`assets/install-step-1.webp` … `-4.webp`) are
+  binary files — uploaded via the GitHub web UI, not the snapshot push
+  (same as the promo images).
+
 ## 1.4.0 — 2026-11-28 — Multi-language support (English default; fa / ru / zh options)
 
 - Panel UI is now **English by default**, with Persian, Russian and Chinese

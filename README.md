@@ -2,6 +2,8 @@
 
 > **Languages:** [English](README.md) (default) · [فارسی](README-fa.md) · [Русский](README-ru.md) · [中文](README-zh.md)
 
+> 📖 **Visual setup guide:** [INSTALL.md](INSTALL.md) — install in 4 steps, with pictures.
+
 ![Maximus Panel — Gladiator in the Colosseum](assets/promo-hero.webp)
 
 A VPN connection panel for MAXIMUS-VPN — Roman gladiator theme inspired by
@@ -164,6 +166,11 @@ assets/           colosseum.webp.b64, helmet.webp.b64 — images as base64 *text
                 promo-hero.webp, promo-features.webp, promo-server.webp —
                 promotional images for this README (binary files, uploaded
                 via the GitHub web UI, not the snapshot push)
+                install-step-1.webp … install-step-4.webp — the 4 pictures
+                of the visual setup guide (INSTALL.md; also binary, web-UI
+                upload only)
+INSTALL.md        visual setup guide (English, 4 steps with pictures);
+                INSTALL-fa.md, INSTALL-ru.md, INSTALL-zh.md — translations
 vendor/           qrcode.min.js — qrcode-generator 1.4.4, vendored, MIT
 scripts/          build.mjs, serve.mjs, e2e.mjs
 tests/            core, x25519, build, dom, server, i18n tests (node:test)

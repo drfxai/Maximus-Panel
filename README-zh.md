@@ -2,6 +2,8 @@
 
 > **语言：** [English](README.md)（默认） · [فارسی](README-fa.md) · [Русский](README-ru.md) · [中文](README-zh.md)
 
+> 📖 **图文安装指南：** [INSTALL-zh.md](INSTALL-zh.md)——4 步完成安装，配有图片。
+
 ![Maximus Panel — 斗兽场中的角斗士](assets/promo-hero.webp)
 
 MAXIMUS-VPN 的连接管理面板——罗马角斗士主题，灵感来自电影《角斗士》(2000)，

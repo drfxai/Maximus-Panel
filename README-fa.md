@@ -2,6 +2,8 @@
 
 > **زبان‌ها:** [English](README.md) (پیش‌فرض) · [فارسی](README-fa.md) · [Русский](README-ru.md) · [中文](README-zh.md)
 
+> 📖 **راهنمای تصویری نصب:** [INSTALL-fa.md](INSTALL-fa.md) — نصب در ۴ قدم، با تصویر.
+
 ![Maximus Panel — Gladiator in the Colosseum](assets/promo-hero.webp)
 
 پنل مدیریت اتصال MAXIMUS-VPN — با تم گلادیاتور رومی و فیلم Gladiator (2000)،

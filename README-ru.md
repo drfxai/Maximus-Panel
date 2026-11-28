@@ -2,6 +2,8 @@
 
 > **Языки:** [English](README.md) (по умолчанию) · [فارسی](README-fa.md) · [Русский](README-ru.md) · [中文](README-zh.md)
 
+> 📖 **Наглядная инструкция по установке:** [INSTALL-ru.md](INSTALL-ru.md) — установка за 4 шага, с картинками.
+
 ![Maximus Panel — гладиатор в Колизее](assets/promo-hero.webp)
 
 Панель управления подключениями MAXIMUS-VPN — в стиле римского гладиатора
