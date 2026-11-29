@@ -1,13 +1,48 @@
+<p align="center">
+  <img src="docs/media/hero.jpg" alt="ماکسیموس پنل — قدرت و افتخار" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/drfxai/Maximus-Panel/releases"><img src="https://img.shields.io/github/v/release/drfxai/Maximus-Panel?style=for-the-badge&color=e2b553&labelColor=14101e&label=release" alt="Release"></a>
+  <img src="https://img.shields.io/badge/Cloudflare-Workers-e2b553?style=for-the-badge&logo=cloudflare&logoColor=f6821f&labelColor=14101e" alt="Cloudflare Workers">
+  <a href="https://t.me/DrFXAi"><img src="https://img.shields.io/badge/Telegram-DrFXAi-e2b553?style=for-the-badge&logo=telegram&logoColor=26a5e4&labelColor=14101e" alt="Telegram"></a>
+</p>
+
 <div dir="rtl">
 
-# ⚔ ماکسیموس پنل — نسخهٔ اختصاصی
+<h3 align="center">یک ورکر کلادفلر؛ پنل، هستهٔ پروکسی و ربات تلگرام.<br>ساخته‌شده برای وصل ماندن در سخت‌ترین فیلترینگ.</h3>
 
-> *قدرت و افتخار* · Strength and honor.
+<p align="center">
+  <a href="#نصب-در-۳-قدم"><b>🚀 نصب در ۳ قدم</b></a> ·
+  <a href="#تصاویر"><b>🖼 تصاویر</b></a> ·
+  <a href="README.md"><b>English</b></a> ·
+  <a href="https://www.youtube.com/@DrFXAi"><b>▶ آموزش در یوتیوب</b></a>
+</p>
 
-پنل، هستهٔ پروکسی و ربات تلگرام روی Cloudflare Workers، برای وصل ماندن در سخت‌ترین شرایط فیلترینگ
-(DPI، فیلتر SNI، مسدودسازی IP، اختلال و کندی). کدنویسی کاملاً مستقل توسط **DrFXAi**.
+| ⚡ همیشه وصل | 🛡 عبور از DPI | 🎬 یوتیوبِ واقعاً پخش‌شونده | 🔎 اسکنر IP تمیز | 🤖 ربات تلگرام |
+|:--:|:--:|:--:|:--:|:--:|
+| یک اشتراک، چندین مسیر پشتیبان، سوییچ خودکار به سریع‌ترین | فرگمنت TLS، ECH، فینگرپرینت uTLS، مسیر و SNI تصادفی | خروجی ثابت برای یوتیوب، DNS روی XUDP، برگشت QUIC به TCP | اسکن در مرورگر خودتان، بهترین IPها خودکار روی همهٔ کانفیگ‌ها | هر کاربر با `/code` اشتراک، QR و مصرف خودش را می‌گیرد |
 
-[یوتیوب](https://www.youtube.com/@DrFXAi) · [تلگرام](https://t.me/DrFXAi) · [گیت‌هاب](https://github.com/drfxai/Maximus-Panel) · English: [README.md](README.md)
+</div>
+
+<p align="center"><img src="docs/media/showcase.jpg" alt="ماکسیموس روی دسکتاپ و موبایل" width="100%"></p>
+
+<div dir="rtl">
+
+## تصاویر
+
+<p align="center">
+  <img src="docs/media/login-fa-dark-desktop.jpg" width="49%">
+  <img src="docs/media/users-fa-dark-desktop.jpg" width="49%">
+</p>
+<p align="center">
+  <img src="docs/media/dashboard-fa-dark-mobile.jpg" width="23%">
+  <img src="docs/media/users-fa-light-mobile.jpg" width="23%">
+  <img src="docs/media/settings-fa-dark-mobile.jpg" width="23%">
+  <img src="docs/media/login-fa-light-mobile.jpg" width="23%">
+</p>
+
+کدنویسی کاملاً مستقل توسط **DrFXAi** · [یوتیوب](https://www.youtube.com/@DrFXAi) · [تلگرام](https://t.me/DrFXAi)
 
 > **صادقانه:** هیچ ابزاری اتصال ۱۰۰٪ را تضمین نمی‌کند. ماکسیموس چند مسیر پشتیبان می‌سازد که به ترتیب
 > مقاومت مرتب شده‌اند تا کلاینت شما خودکار به مسیری برود که امروز روی اینترنت شما کار می‌کند.
@@ -77,7 +112,7 @@ npm run deploy
 
 * آمار ترافیک تقریبی است (محدودیت نوشتن KV رایگان: حدود ۱۰۰۰ بار در روز).
 * اسکنر IP فقط شبکهٔ فعلی شما را می‌سنجد و فیلتر SNI را تست نمی‌کند.
-* Mux و UDP غیر از DNS پشتیبانی نمی‌شود.
+* XUDP فقط برای DNS پذیرفته می‌شود (پاسخ از DoH). UDP دیگر پراکسی نمی‌شود، پس QUIC در کانفیگ‌ها بسته است و برنامه‌ها به TCP برمی‌گردند. یوتیوب از یک خروجی ثابت (PROXYIP شما، وگرنه NAT64) می‌رود؛ PROXYIP شخصی خیلی سریع‌تر است.
 
 © ۲۰۲۶ DrFXAi — همهٔ حقوق محفوظ است. نسخهٔ رایگان فقط برای استفادهٔ شخصی و غیرتجاری. فایل [LICENSE](LICENSE) را ببینید.
 
