@@ -46,7 +46,7 @@ function fmtExpiry(u: User): string {
   return d > 0 ? `${d}d` : 'expired';
 }
 
-const ABOUT = `<b>${PRODUCT}</b> v${VERSION} — Exclusive Edition
+const ABOUT = `<b>${PRODUCT}</b> V${VERSION} — Exclusive Edition
 <i>${MOTTO.en} · ${MOTTO.fa}</i>
 
 ▶️ YouTube: ${LINKS.youtube}

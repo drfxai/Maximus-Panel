@@ -146,7 +146,7 @@ function footer() {
       h('a', { href: state.links.telegram, target: '_blank', rel: 'noopener' }, icon('telegram'), 'Telegram'),
       h('a', { href: state.links.github, target: '_blank', rel: 'noopener' }, icon('github'), 'GitHub'),
     ),
-    h('div', { class: 'small', style: 'margin-top:8px' }, `Maximus Panel ${state.version ? 'v' + state.version : ''} · © 2026 DrFXAi`),
+    h('div', { class: 'small', style: 'margin-top:8px' }, `Maximus Panel ${state.version ? 'V' + state.version : ''} · © 2026 DrFXAi`),
   );
 }
 const NAV: Key[] = ['dashboard', 'users', 'scanner', 'domains', 'servers', 'bot', 'settings', 'backup', 'guide', 'about'];

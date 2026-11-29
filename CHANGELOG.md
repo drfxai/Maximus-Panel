@@ -1,6 +1,8 @@
 # Changelog
 
-## v1.0.0 — 2026-11-28
+Versions are numbered V1.0.0, V1.0.1, V1.0.2 … (tags use the same form).
+
+## V1.0.0 — 2026-11-29
 
 Initial Maximus Core release: TypeScript Cloudflare Worker — admin panel, VLESS/Trojan
 proxy core, subscriptions (Xray / sing-box / Clash), Telegram bot, personal Ubuntu
