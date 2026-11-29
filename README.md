@@ -1,12 +1,32 @@
-# ⚔ Maximus Panel — Exclusive Edition
+<p align="center">
+  <img src="docs/media/hero.jpg" alt="Maximus Panel — Strength and honor" width="100%">
+</p>
 
-> *Strength and honor.* · قدرت و افتخار
+<p align="center">
+  <a href="https://github.com/drfxai/Maximus-Panel/releases"><img src="https://img.shields.io/github/v/release/drfxai/Maximus-Panel?style=for-the-badge&color=e2b553&labelColor=14101e&label=release" alt="Release"></a>
+  <img src="https://img.shields.io/badge/Cloudflare-Workers-e2b553?style=for-the-badge&logo=cloudflare&logoColor=f6821f&labelColor=14101e" alt="Cloudflare Workers">
+  <img src="https://img.shields.io/badge/VLESS%20%C2%B7%20Trojan-WS%20%2B%20TLS-e2b553?style=for-the-badge&labelColor=14101e" alt="VLESS Trojan">
+  <img src="https://img.shields.io/badge/UI-FA%20%C2%B7%20EN-e2b553?style=for-the-badge&labelColor=14101e" alt="Persian and English">
+  <a href="https://t.me/DrFXAi"><img src="https://img.shields.io/badge/Telegram-DrFXAi-e2b553?style=for-the-badge&logo=telegram&logoColor=26a5e4&labelColor=14101e" alt="Telegram"></a>
+</p>
 
-A Cloudflare Worker panel, proxy core and Telegram bot built to keep people
-connected under heavy filtering (DPI, SNI filtering, IP blocking, throttling).
-Clean-room code by **DrFXAi**.
+<h3 align="center">One Cloudflare Worker. Panel, proxy core and Telegram bot.<br>Built to keep people connected under heavy filtering.</h3>
 
-[YouTube](https://www.youtube.com/@DrFXAi) · [Telegram](https://t.me/DrFXAi) · [GitHub](https://github.com/drfxai/Maximus-Panel) · فارسی: [README_FA.md](README_FA.md)
+<p align="center">
+  <a href="#install-in-3-steps"><b>🚀 Install in 3 steps</b></a> ·
+  <a href="#features"><b>⚔ Features</b></a> ·
+  <a href="#screenshots"><b>🖼 Screenshots</b></a> ·
+  <a href="README_FA.md"><b>🇮🇷 فارسی</b></a> ·
+  <a href="https://www.youtube.com/@DrFXAi"><b>▶ YouTube</b></a>
+</p>
+
+| ⚡ Always connected | 🛡 Beats DPI | 🎬 YouTube that plays | 🔎 Clean-IP scanner | 🤖 Telegram bot |
+|:--:|:--:|:--:|:--:|:--:|
+| One subscription, many fallback routes, auto-switch to the fastest | TLS fragment, ECH, uTLS fingerprints, random paths and SNI | Fixed exit for YouTube, XUDP DNS, QUIC fallback to TCP | Scan in your browser, best IPs applied to every config automatically | Users get their own sub, QR and usage with `/code` |
+
+<p align="center"><img src="docs/media/showcase.jpg" alt="Maximus Panel on desktop and mobile" width="100%"></p>
+
+Clean-room code by **DrFXAi** · [YouTube](https://www.youtube.com/@DrFXAi) · [Telegram](https://t.me/DrFXAi)
 
 > **Honesty first:** no tool can guarantee 100% connectivity. Maximus builds
 > several fallback routes, ordered by resilience, so your client can switch to
@@ -78,6 +98,21 @@ liquid-glass Gladiator (light) / night-sky (dark) themes, reduced-motion aware.
 /add /del /renew /sub /servers /scan /backup /about`. Optional user mode: users send `/code XXXX` and get their
 own subscription, QR and usage.
 
+## Screenshots
+
+| Login | Dashboard (light) |
+|:--:|:--:|
+| <img src="docs/media/login-fa-dark-desktop.jpg" width="100%"> | <img src="docs/media/dashboard-fa-light-desktop.jpg" width="100%"> |
+| **Users** | **Settings** |
+| <img src="docs/media/users-fa-dark-desktop.jpg" width="100%"> | <img src="docs/media/settings-fa-light-desktop.jpg" width="100%"> |
+
+<p align="center">
+  <img src="docs/media/dashboard-fa-dark-mobile.jpg" width="23%">
+  <img src="docs/media/users-fa-light-mobile.jpg" width="23%">
+  <img src="docs/media/settings-fa-dark-mobile.jpg" width="23%">
+  <img src="docs/media/login-fa-light-mobile.jpg" width="23%">
+</p>
+
 ## Paths
 
 | Path | What |
@@ -108,8 +143,11 @@ Architecture: `src/core` (protocol parsers, tunnel, DNS/NAT64, accounting), `src
 * Usage counters are aggregated per Worker isolate and flushed to KV at most every ~90 s per user
   (KV free tier: ~1,000 writes/day). Traffic and device counts are approximate.
 * The clean-IP scanner runs in your browser and measures *your* network; it cannot test SNI filtering.
-* Mux / XUDP is not supported by the Worker — keep Mux off in clients. UDP other than DNS is not proxied
-  (Workers have no UDP sockets).
+* XUDP (Xray's UDP-over-mux) is accepted for DNS: port-53 queries are answered over DoH. Other UDP is not
+  proxied (Workers have no UDP sockets), so configs block QUIC (UDP 443) and apps fall back to TCP.
+* YouTube locks each video URL to the IP that opened the page, while a Worker's egress IP changes per
+  connection. YouTube hosts therefore leave through one fixed exit: your first PROXYIP, else the NAT64 gateway.
+  A PROXYIP of your own is much faster than the public NAT64 gateway.
 * TLS fragment is emitted in Xray JSON and sing-box (≥1.12) configs; share links and Clash cannot carry it.
 * ECH depends on the client and on Cloudflare's ECH availability; it has been blocked in Iran at times.
 
