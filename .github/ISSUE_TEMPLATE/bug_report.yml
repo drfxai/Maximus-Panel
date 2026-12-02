@@ -1,0 +1,36 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove subscription links, UUIDs, tokens, IPs and domains before posting. Security issues: use Security → Report a vulnerability instead."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: V1.0.1
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Panel UI, Telegram bot, Free trial, Subscription / configs, Tunnel / engine, Install / deploy, Other]
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Client app and version
+      placeholder: v2rayNG 1.10, Hiddify 2.x, sing-box 1.14 …
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce

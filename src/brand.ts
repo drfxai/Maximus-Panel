@@ -1,5 +1,5 @@
 // Branding constants. Copyright (c) 2026 DrFXAi. All rights reserved.
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const PRODUCT = 'Maximus Panel';
 export const EDITION = 'Exclusive Edition';
 export const LINKS = {
