@@ -13,7 +13,7 @@
   "author": "DrFXAi",
   "license": "SEE LICENSE IN LICENSE",
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261128.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@fontsource/cinzel": "^5.3.0",
     "esbuild": "^0.28.2",
     "puppeteer-core": "^25.19.0",
