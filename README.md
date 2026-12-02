@@ -22,7 +22,7 @@
 
 | ⚡ Always connected | 🛡 Beats DPI | 🎬 YouTube that plays | 🔎 Clean-IP scanner | 🤖 Telegram bot |
 |:--:|:--:|:--:|:--:|:--:|
-| One subscription, many fallback routes, auto-switch to the fastest | TLS fragment, ECH, uTLS fingerprints, random paths and SNI | Fixed exit for YouTube, XUDP DNS, QUIC fallback to TCP | Scan in your browser, best IPs applied to every config automatically | Users get their own sub, QR and usage with `/code` |
+| One subscription, many fallback routes, auto-switch to the fastest | TLS fragment with per-operator presets (MCI, Irancell, TCI, Rightel), ECH, uTLS, random paths and SNI | Fixed exit for YouTube, XUDP DNS, QUIC fallback to TCP | Scan in your browser, best IPs applied to every config automatically | Inline menus in Persian/English, one free trial per user per day, service card with QR |
 
 <p align="center"><img src="docs/media/showcase.jpg" alt="Maximus Panel on desktop and mobile" width="100%"></p>
 
@@ -49,6 +49,11 @@ Clean-room code by **DrFXAi** · [YouTube](https://www.youtube.com/@DrFXAi) · [
 2. **Create the Worker:** *Workers & Pages* → *Create* → *Start with Hello World* → *Deploy* →
    *Edit code* → delete everything → paste the contents of **`dist/worker.js`** → *Deploy*.
    Then *Settings* → *Bindings* → *Add* → *KV namespace* → variable name **`KV`** → select `maximus` → *Deploy*.
+
+   > ⚠️ **Set a `SETUP_KEY` before you open the panel.** Until the first-run form is completed, *anyone*
+   > who finds your Worker URL can open `/panel` and choose the admin password. In *Settings* →
+   > *Variables and Secrets* → *Add* → type **Secret**, name **`SETUP_KEY`**, a long random value → *Deploy*.
+   > The setup form then asks for that key. (Optional: add `BOT_TOKEN` the same way.)
 3. **Open the panel:** `https://<your-worker>.<you>.workers.dev/panel` → choose an admin password →
    your ready config and QR appear immediately. Add a custom domain (strongly recommended — `workers.dev`
    is filtered in Iran) under *Settings → Domains & Routes*, then add it in the panel's **Domains** page.
@@ -67,7 +72,12 @@ fresh deploy from being claimed by someone else), `npx wrangler secret put BOT_T
 ### Option C — GitHub Actions
 
 `.github/workflows/deploy.yml` is a ready template: add `CLOUDFLARE_API_TOKEN`,
-`CLOUDFLARE_ACCOUNT_ID` and `KV_NAMESPACE_ID` as repository secrets and run it.
+`CLOUDFLARE_ACCOUNT_ID` and `KV_NAMESPACE_ID` as repository secrets and run it (manually, or by pushing a
+`V*` / `v*` tag). `.github/workflows/ci.yml` runs typecheck and tests on every push and pull request.
+
+> The dashboard install (Option A) has no cron trigger. To get automatic clean-up of expired trial accounts
+> and queued broadcasts, add one under *Settings* → *Trigger events* → *Cron* (e.g. `17 * * * *`).
+> Option B/C pick it up from `wrangler.toml`.
 
 ---
 
@@ -76,7 +86,13 @@ fresh deploy from being claimed by someone else), `npx wrangler secret put BOT_T
 **Proxy core** — VLESS and Trojan over WebSocket with early data (`?ed=2560`, `Sec-WebSocket-Protocol`),
 `cloudflare:sockets` outbound, UDP/53 DNS tunnelled over DoH (VLESS and Trojan), automatic retry through
 PROXYIP relays (for Cloudflare-hosted targets) and an optional NAT64 route, with a bounded replay buffer so
-the retry is transparent. Serialized writes for backpressure; every exit path closes socket and WebSocket.
+the retry is transparent. **Race dialing:** the relays (up to 3) are dialled at the same time and the first TCP
+connection that opens wins; the others are closed at once. Both NAT64 attempts race the same way (on different
+A records when the host has several). YouTube hosts keep a single fixed exit, so they are not raced.
+**PROXYIP from DNS:** a relay entry `txt:relays.example.com` is replaced by the relays listed in that name's TXT
+record (comma/space separated, cached 5 min), so you can change relays without touching the panel. DoH answers
+(also negative ones) are cached per isolate. Serialized writes for backpressure; every exit path closes socket
+and WebSocket.
 
 **"Always connected" subscriptions** — one subscription, many fallbacks, most resilient first:
 own-server REALITY → CDN VLESS + TLS fragment on clean IPs → Trojan + fragment → plain domain → ECH (optional)
@@ -86,6 +102,20 @@ Every format has an auto-switch group: Xray `observatory + leastPing` balancer, 
 Formats: base64 links, raw, Xray JSON (v2rayNG/v2rayN/Streisand), sing-box JSON (Hiddify/NekoBox; `?format=singbox-legacy`
 for sing-box 1.11), Clash Meta YAML. Auto-detected by User-Agent or `?format=`.
 
+* **Fragment presets:** Light / Balanced / Strong plus operator starting points — **MCI (Hamrah-e Aval), Irancell,
+  TCI (fixed line), Rightel, Gaming (low latency)** — or Custom. Presets are starting points, not measurements:
+  switch when a network stops connecting. Any link can choose its own with `?frag=mci` (`irancell`, `tci`,
+  `rightel`, `gaming`, `light`, `balanced`, `strong`, `off`), e.g. one link for MCI users and one for Irancell users.
+* **Iran routing pack** (Settings → Routing, on by default): `.ir` domains and Iranian IPs go **direct** (and
+  `.ir` names resolve with the local DNS), ads are **blocked** (`category-ads-all`). Xray uses the stock geo
+  files; sing-box downloads the `geoip-ir` / `geosite-category-ads-all` rule sets through the proxy; Clash uses
+  GEOIP/GEOSITE with a jsDelivr mirror for the geo databases.
+* **Port matrix** (optional): one profile per clean IP × TLS port (443/8443/2053/2083/2087/2096), capped by
+  "max configs" (≤ 40).
+* **Faster refreshes:** subscriptions carry an `ETag`; clients sending `If-None-Match` get `304 Not Modified`
+  with fresh usage headers and no body. Random paths/SNIs stay stable inside one update window (so the ETag
+  holds) and rotate on the next one. JSON is minified (`?pretty=1` for readable output).
+
 **Panel** — first-run setup (PBKDF2-SHA256, 100k iterations), HMAC session cookies (HttpOnly, SameSite=Strict),
 CSRF tokens bound to the session, same-origin checks, login rate limiting, strict CSP. A default user is created on
 setup and its QR / one-tap import buttons are on the dashboard. Users with quota, expiry, device limit, traffic,
@@ -94,9 +124,25 @@ renew/reset/rotate. Clean-IP scanner (browser-side). Custom domains with routing
 ever). WARP account generator. Backup/restore, update check (GitHub releases), Persian (RTL) + English,
 liquid-glass Gladiator (light) / night-sky (dark) themes, reduced-motion aware.
 
-**Telegram bot** — webhook at `/bot/<secret>` with Telegram's secret-token header. Admin: `/status /users
-/add /del /renew /sub /servers /scan /backup /about`. Optional user mode: users send `/code XXXX` and get their
-own subscription, QR and usage.
+**Telegram bot v2** — webhook at `/bot/<secret>` with Telegram's secret-token header; navigation edits one
+message in place (inline keyboards, `editMessageText`, every button answered).
+
+* **Users:** branded welcome and main menu — 🎁 Free trial · 👤 My service (card with usage bar, expiry,
+  device limit, copy-button and `<code>` links for v2rayNG / Hiddify / Streisand, sing-box and Clash, QR code)
+  · 📚 Connection guide per app (v2rayNG, Hiddify, Streisand, sing-box, Clash Verge / FlClash) · 🆘 Support (link
+  set by the admin) · 🌐 Language (فارسی / English, remembered per user) · ℹ️ About.
+* **Free trial:** each Telegram user (by user id, not chat) gets **at most one trial per UTC day**; the account
+  expires **24 hours** after creation (configurable 1–168 h) with a **1 GB** quota and **1 device** by default.
+  Optional global daily cap and **forced channel join** (checked with `getChatMember`; make the bot an admin of
+  the channel). Expired trials are removed by the hourly cron (6 h after expiry) or when the same user gets a
+  new trial. Configure it in the panel → **Telegram bot**, or toggle it from the bot's admin menu.
+* **Admins:** 👑 admin menu — status, paginated users (view, +7/30/90 days, QR, delete with confirmation),
+  quick-add plans, trial stats, trial on/off, broadcast (`/broadcast text` → preview → confirm; sent in
+  batches of 40, the rest continues with a button or the cron). All slash commands still work:
+  `/admin /status /users /add /del /renew /sub /broadcast /servers /scan /backup /about`.
+* Optional user mode: users send `/code XXXX` to link an account the admin created.
+* **Set webhook** in the panel also registers the command menus (default scope in English and Persian, plus
+  the admin list for each admin chat).
 
 ## Screenshots
 
@@ -142,6 +188,12 @@ Architecture: `src/core` (protocol parsers, tunnel, DNS/NAT64, accounting), `src
 
 * Usage counters are aggregated per Worker isolate and flushed to KV at most every ~90 s per user
   (KV free tier: ~1,000 writes/day). Traffic and device counts are approximate.
+* **KV writes of the bot:** a trial costs 3 writes (day marker and day counter, both with a TTL so they expire
+  on their own, plus the users list); a language change 1; a broadcast 1–2 per batch; the cron writes only
+  when a trial actually expired. On the free tier keep the daily trial cap well under ~250/day.
+* **Telegram limits:** a free Worker may make 50 outgoing requests per invocation, so broadcasts go out 40 at a
+  time (Telegram itself allows ~30 messages/s). `getChatMember` only works when the bot is a channel admin;
+  if it is not, the trial stays closed for everyone (fail-closed).
 * The clean-IP scanner runs in your browser and measures *your* network; it cannot test SNI filtering.
 * XUDP (Xray's UDP-over-mux) is accepted for DNS: port-53 queries are answered over DoH. Other UDP is not
   proxied (Workers have no UDP sockets), so configs block QUIC (UDP 443) and apps fall back to TCP.

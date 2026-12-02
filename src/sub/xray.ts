@@ -4,7 +4,7 @@
 // Copyright (c) 2026 DrFXAi. All rights reserved.
 import type { CdnProfile, ChainProfile, Profile, RealityInfo, WarpProfile } from './profiles.ts';
 import { EARLY_DATA } from './links.ts';
-import type { WarpAccount } from '../types.ts';
+import type { RoutingSettings, WarpAccount } from '../types.ts';
 
 type Obj = Record<string, unknown>;
 
@@ -109,7 +109,7 @@ export function serverDomains(outbounds: Obj[]): string[] {
   return [...set];
 }
 
-function base(remarks: string, outbounds: Obj[], routing: Obj, extra: Obj = {}): Obj {
+function base(remarks: string, outbounds: Obj[], routing: Obj, extra: Obj = {}, rs?: RoutingSettings): Obj {
   const own = serverDomains(outbounds);
   // Google DoH first: the Worker reaches it directly, while 1.1.1.1 is Cloudflare-hosted
   // and needs the relay/NAT64 detour from inside a Worker.
@@ -117,6 +117,9 @@ function base(remarks: string, outbounds: Obj[], routing: Obj, extra: Obj = {}):
   // The DoH servers above are reached through the proxy; the proxy's own hostnames are
   // resolved by the system resolver first so the very first connection can be made.
   if (own.length) servers.unshift({ address: 'localhost', domains: own.map((d) => `full:${d}`), skipFallback: true });
+  // Iranian sites go direct, so resolve them with the local resolver too (they often answer
+  // foreign resolvers with a different, or no, address).
+  if (rs?.iranDirect) servers.unshift({ address: 'localhost', domains: ['domain:ir'], skipFallback: true });
   return {
     remarks,
     log: { loglevel: 'warning' },
@@ -138,8 +141,20 @@ const privateRule = { type: 'field', ip: ['geoip:private'], outboundTag: 'direct
 // Instagram would sit waiting on QUIC. Refusing it locally makes apps fall back to TCP at once.
 const quicRule = { type: 'field', network: 'udp', port: '443', outboundTag: 'block' };
 
-export function xrayConfigs(profiles: Profile[], title: string): Obj[] {
+/** Iran pack: ads blocked, .ir / geoip:ir direct. Uses only tags of the stock geo files. */
+export function iranRules(rs?: RoutingSettings): Obj[] {
+  const out: Obj[] = [];
+  if (rs?.blockAds) out.push({ type: 'field', domain: ['geosite:category-ads-all'], outboundTag: 'block' });
+  if (rs?.iranDirect) {
+    out.push({ type: 'field', domain: ['domain:ir'], outboundTag: 'direct' });
+    out.push({ type: 'field', ip: ['geoip:ir'], outboundTag: 'direct' });
+  }
+  return out;
+}
+
+export function xrayConfigs(profiles: Profile[], title: string, rs?: RoutingSettings): Obj[] {
   const configs: Obj[] = [];
+  const geo = iranRules(rs);
   const usable = profiles.map((p) => ({ p, obs: xrayOutbounds(p, 'proxy') })).filter((x) => x.obs);
   const frag = fragmentOutbound(profiles);
 
@@ -158,7 +173,7 @@ export function xrayConfigs(profiles: Profile[], title: string): Obj[] {
         {
           domainStrategy: 'AsIs',
           balancers: [{ tag: 'auto', selector: ['proxy-'], strategy: { type: 'leastPing' }, fallbackTag: 'proxy-01' }],
-          rules: [privateRule, quicRule, { type: 'field', network: 'tcp,udp', balancerTag: 'auto' }],
+          rules: [privateRule, quicRule, ...geo, { type: 'field', network: 'tcp,udp', balancerTag: 'auto' }],
         },
         {
           observatory: {
@@ -168,13 +183,14 @@ export function xrayConfigs(profiles: Profile[], title: string): Obj[] {
             enableConcurrency: true,
           },
         },
+        rs,
       ),
     );
   }
   for (const { p, obs } of usable) {
     const outs = [...(obs as Obj[])];
     if (frag && JSON.stringify(outs).includes('"dialerProxy":"fragment"')) outs.push(frag);
-    configs.push(base(p.tag, outs, { domainStrategy: 'AsIs', rules: [privateRule, quicRule, { type: 'field', network: 'tcp,udp', outboundTag: 'proxy' }] }));
+    configs.push(base(p.tag, outs, { domainStrategy: 'AsIs', rules: [privateRule, quicRule, ...geo, { type: 'field', network: 'tcp,udp', outboundTag: 'proxy' }] }, {}, rs));
   }
   return configs;
 }

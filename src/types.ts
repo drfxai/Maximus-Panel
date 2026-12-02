@@ -22,7 +22,8 @@ export interface FragmentSpec {
   interval: string;
 }
 
-export type FragmentPreset = 'off' | 'light' | 'balanced' | 'strong' | 'custom';
+/** Generic strengths plus per-operator starting points for Iranian networks. */
+export type FragmentPreset = 'off' | 'light' | 'balanced' | 'strong' | 'mci' | 'irancell' | 'tci' | 'rightel' | 'gaming' | 'custom';
 
 export interface CustomDomain {
   host: string;
@@ -52,6 +53,29 @@ export interface BotSettings {
   /** chatId -> userId links created in user mode. */
   links: Record<string, string>;
   webhookSetAt?: number;
+  /** Optional forced-join channel (@username or -100… id); the bot must be an admin there. */
+  channel: string;
+  /** Optional support link shown by the 🆘 button (https://… or https://t.me/…). */
+  supportUrl: string;
+}
+
+export interface TrialSettings {
+  enabled: boolean;
+  /** Quota of each trial account in GB (default 1). */
+  quotaGB: number;
+  /** Lifetime of each trial account, hours after creation (default 24). */
+  hours: number;
+  /** 0 = unlimited; default 1 device. */
+  deviceLimit: number;
+  /** Optional cap on trials issued per UTC day across all users (0 = no cap). */
+  dailyCap: number;
+}
+
+export interface RoutingSettings {
+  /** Iranian domains (.ir) and geoip:ir go DIRECT; .ir names resolve with the local DNS. */
+  iranDirect: boolean;
+  /** Block ad domains (geosite category-ads-all). */
+  blockAds: boolean;
 }
 
 export interface Settings {
@@ -76,7 +100,11 @@ export interface Settings {
   warp: { enabled: boolean; endpoint: string; accounts: WarpAccount[] };
   chain: { enabled: boolean };
   maxProfiles: number;
+  /** Generate one profile per clean IP × TLS port (capped by maxProfiles). */
+  portMatrix: boolean;
+  routing: RoutingSettings;
   bot: BotSettings;
+  trial: TrialSettings;
   subUpdateHours: number;
 }
 
@@ -97,6 +125,10 @@ export interface User {
   deviceLimit: number;
   createdAt: number;
   note: string;
+  /** Free-trial account issued by the Telegram bot (removed automatically after expiry). */
+  trial?: boolean;
+  /** Telegram user id that owns this account (trials, or a linked user). */
+  tgUserId?: number;
 }
 
 export interface UserStats {

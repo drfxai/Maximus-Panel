@@ -7,7 +7,7 @@ name: Deploy Maximus Panel
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v*', 'V*']
 jobs:
   deploy:
     runs-on: ubuntu-latest

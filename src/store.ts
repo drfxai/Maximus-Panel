@@ -37,6 +37,8 @@ export function defaultSettings(): Settings {
     warp: { enabled: false, endpoint: 'engage.cloudflareclient.com:2408', accounts: [] },
     chain: { enabled: true },
     maxProfiles: 12,
+    portMatrix: false,
+    routing: { iranDirect: true, blockAds: true },
     bot: {
       token: '',
       adminChatIds: [],
@@ -44,7 +46,10 @@ export function defaultSettings(): Settings {
       headerSecret: b64url(randomBytes(24)).replace(/[^A-Za-z0-9_-]/g, ''),
       userMode: false,
       links: {},
+      channel: '',
+      supportUrl: '',
     },
+    trial: { enabled: false, quotaGB: 1, hours: 24, deviceLimit: 1, dailyCap: 0 },
     subUpdateHours: 6,
   };
 }
@@ -169,6 +174,17 @@ export class Store {
     }
     credCache = { map, at: Date.now() };
     return map;
+  }
+
+  // ---- small raw keys (trial markers, bot language, broadcast queue) ----
+  async getText(key: string): Promise<string | null> {
+    return this.kv.get(key);
+  }
+  async putText(key: string, value: string, ttl?: number): Promise<void> {
+    await this.kv.put(key, value, ttl ? { expirationTtl: Math.max(60, Math.ceil(ttl)) } : undefined);
+  }
+  async delKey(key: string): Promise<void> {
+    await this.kv.delete(key);
   }
 
   // ---- generic helpers for rate limiting ----

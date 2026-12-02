@@ -2,23 +2,77 @@
 // endpoint profiles, most censorship-resilient first. Emitters (links/xray/sing-box/clash)
 // render the same list so every client sees the same fallback order.
 // Copyright (c) 2026 DrFXAi. All rights reserved.
-import type { FragmentSpec, OwnServer, Settings, User, WarpAccount } from '../types.ts';
+import type { FragmentPreset, FragmentSpec, OwnServer, Settings, User, WarpAccount } from '../types.ts';
 import { randomToken } from '../util/bytes.ts';
 
 // Measured live (Xray 26.11, chrome fingerprint, ~1.8 KB ClientHello with the post-quantum
 // key share): the old 10-20 ms intervals added ~2 s to every new connection. These keep the
 // SNI split across small records but cost ~0.1-0.3 s.
-export const FRAGMENT_PRESETS: Record<'light' | 'balanced' | 'strong', FragmentSpec> = {
+//
+// Operator presets are starting points for the main Iranian networks, not measurements of
+// any one region: DPI behaviour differs by city and changes over time, so admins should
+// switch preset (or use custom) when a network stops connecting. A subscription can also
+// pick one per fetch with ?frag=<preset> (e.g. one sub link for MCI users, one for Irancell).
+export type NamedFragment = Exclude<FragmentPreset, 'off' | 'custom'>;
+export const FRAGMENT_PRESETS: Record<NamedFragment, FragmentSpec> = {
   light: { packets: 'tlshello', length: '100-200', interval: '1-3' },
   balanced: { packets: 'tlshello', length: '10-20', interval: '1-3' },
   strong: { packets: '1-3', length: '1-5', interval: '1-2' },
+  /** Hamrah-e Aval (MCI) mobile. */
+  mci: { packets: 'tlshello', length: '50-100', interval: '1-5' },
+  /** Irancell (MTN) mobile. */
+  irancell: { packets: 'tlshello', length: '10-30', interval: '2-5' },
+  /** TCI / Mokhaberat fixed lines (ADSL/VDSL/FTTH). */
+  tci: { packets: 'tlshello', length: '20-50', interval: '1-3' },
+  /** Rightel mobile. */
+  rightel: { packets: 'tlshello', length: '30-60', interval: '2-4' },
+  /** Lowest added latency; for gaming / calls on lightly filtered links. */
+  gaming: { packets: 'tlshello', length: '100-200', interval: '0-1' },
 };
 
-export function fragmentFor(s: Settings): FragmentSpec | undefined {
+export const FRAGMENT_LABELS: Record<NamedFragment, { fa: string; en: string }> = {
+  light: { fa: 'سبک', en: 'Light' },
+  balanced: { fa: 'متعادل', en: 'Balanced' },
+  strong: { fa: 'قوی', en: 'Strong' },
+  mci: { fa: 'همراه اول', en: 'MCI (Hamrah-e Aval)' },
+  irancell: { fa: 'ایرانسل', en: 'Irancell' },
+  tci: { fa: 'مخابرات', en: 'TCI (fixed line)' },
+  rightel: { fa: 'رایتل', en: 'Rightel' },
+  gaming: { fa: 'گیمینگ (کم‌تأخیر)', en: 'Gaming (low latency)' },
+};
+
+export function isNamedFragment(p: string): p is NamedFragment {
+  return Object.prototype.hasOwnProperty.call(FRAGMENT_PRESETS, p);
+}
+
+export function fragmentFor(s: Settings, override?: string | null): FragmentSpec | undefined {
+  if (override === 'off') return undefined;
+  if (override && isNamedFragment(override)) return FRAGMENT_PRESETS[override];
   const p = s.fragment.preset;
   if (p === 'off') return undefined;
   if (p === 'custom') return s.fragment.custom;
-  return FRAGMENT_PRESETS[p];
+  return FRAGMENT_PRESETS[p] ?? FRAGMENT_PRESETS.balanced;
+}
+
+/** Deterministic token source: same seed -> same paths/SNIs, so a sub body can carry an ETag. */
+export function seededRand(seed: string, len = 6): () => string {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619) >>> 0;
+  let a = h || 1;
+  const next = () => {
+    // mulberry32
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const alpha = 'abcdefghijkmnopqrstuvwxyz23456789';
+  return () => {
+    let s = '';
+    for (let i = 0; i < len; i++) s += alpha[Math.floor(next() * alpha.length)];
+    return s;
+  };
 }
 
 export interface CdnProfile {
@@ -127,6 +181,8 @@ export interface BuildContext {
   /** Host the request arrived on (workers.dev or custom domain). */
   requestHost: string;
   rand?: () => string;
+  /** Per-fetch fragment preset (?frag=mci), overriding the panel default. */
+  fragment?: string | null;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -144,7 +200,7 @@ export function buildProfiles(ctx: BuildContext): Profile[] {
   const out: Profile[] = [];
   let n = 0;
   const tagOf = (label: string) => `MX-${pad(++n)} ${label}`;
-  const frag = fragmentFor(s);
+  const frag = fragmentFor(s, ctx.fragment);
 
   const domains = s.domains.length ? s.domains : [{ host: ctx.requestHost, wildcard: false, addedAt: 0 }];
   let di = 0;
@@ -157,7 +213,7 @@ export function buildProfiles(ctx: BuildContext): Profile[] {
   let pi = 0;
   const nextPort = () => tlsPorts[pi++ % tlsPorts.length];
 
-  const cdn = (proto: 'vless' | 'trojan', label: string, o: { useClean: boolean; fragment: boolean; ech?: boolean; tls?: boolean; port?: number; tag?: string }): CdnProfile => {
+  const cdn = (proto: 'vless' | 'trojan', label: string, o: { useClean: boolean; fragment: boolean; ech?: boolean; tls?: boolean; port?: number; tag?: string; address?: string }): CdnProfile => {
     const d = nextDomain();
     const sni = sniFor(d);
     const tls = o.tls ?? true;
@@ -165,7 +221,7 @@ export function buildProfiles(ctx: BuildContext): Profile[] {
       kind: 'cdn',
       tag: o.tag ?? tagOf(label),
       proto,
-      address: o.useClean ? nextAddr(d.host) : d.host,
+      address: o.address ?? (o.useClean ? nextAddr(d.host) : d.host),
       port: o.port ?? (tls ? nextPort() : s.httpPorts[0] ?? 80),
       tls,
       sni,
@@ -220,9 +276,24 @@ export function buildProfiles(ctx: BuildContext): Profile[] {
   const cap = Math.max(3, Math.min(40, s.maxProfiles || 12));
   const nonTLSReserve = s.enableNonTLS ? 1 : 0;
   let k = 0;
-  while (out.length < cap - nonTLSReserve && clean.length > 1 && k < clean.length * 2) {
-    out.push(cdn(k % 2 ? 'trojan' : 'vless', `${k % 2 ? 'Trojan' : 'VLESS'} · CleanIP ${ci % clean.length + 1}`, { useClean: true, fragment: true }));
-    k++;
+  if (s.portMatrix && tlsPorts.length) {
+    // Every clean IP on every TLS port (IP-major, so the first IPs get all ports first),
+    // skipping combinations the core profiles already use.
+    const used = new Set(out.filter((p): p is CdnProfile => p.kind === 'cdn').map((p) => `${p.address}|${p.port}`));
+    outer: for (const ip of clean) {
+      for (const port of tlsPorts) {
+        if (out.length >= cap - nonTLSReserve) break outer;
+        if (used.has(`${ip}|${port}`)) continue;
+        used.add(`${ip}|${port}`);
+        const proto = k++ % 2 ? 'trojan' : 'vless';
+        out.push(cdn(proto, `${proto === 'vless' ? 'VLESS' : 'Trojan'} · ${ip.includes(':') ? `[${ip}]` : ip}:${port}`, { useClean: true, fragment: true, address: ip, port }));
+      }
+    }
+  } else {
+    while (out.length < cap - nonTLSReserve && clean.length > 1 && k < clean.length * 2) {
+      out.push(cdn(k % 2 ? 'trojan' : 'vless', `${k % 2 ? 'Trojan' : 'VLESS'} · CleanIP ${ci % clean.length + 1}`, { useClean: true, fragment: true }));
+      k++;
+    }
   }
   // 10. Plain HTTP via Cloudflare as a last resort (Host header visible to DPI).
   // Dial the domain, not a clean IP (Xray JSON skips this profile: Xray 26 refuses any

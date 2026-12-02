@@ -37,10 +37,11 @@ import {
 import { installCommand } from './servers.ts';
 import { registerWarp } from './warp.ts';
 import { Telegram } from '../bot/telegram.ts';
-import { ADMIN_COMMANDS } from '../bot/bot.ts';
+import { registerCommands, supportLink } from '../bot/bot.ts';
+import { trialStats } from '../bot/trial.ts';
 import { randomToken, safeEqual } from '../util/bytes.ts';
 import { LINKS, VERSION } from '../brand.ts';
-import { FRAGMENT_PRESETS } from '../sub/profiles.ts';
+import { FRAGMENT_LABELS, FRAGMENT_PRESETS, isNamedFragment } from '../sub/profiles.ts';
 
 export interface ApiCtx {
   req: Request;
@@ -68,6 +69,7 @@ function publicSettings(s: Settings) {
     },
     warp: { ...rest.warp, accounts: rest.warp.accounts.map((a) => ({ v4: a.v4, v6: a.v6, createdAt: a.createdAt })) },
     fragmentPresets: FRAGMENT_PRESETS,
+    fragmentLabels: FRAGMENT_LABELS,
   };
 }
 
@@ -334,16 +336,29 @@ export async function handleApi(ctx: ApiCtx, sub: string): Promise<Response> {
 
   // bot
   if (sub === 'bot' && method === 'PUT') {
-    const b = (await readJSON<{ token?: string; adminChatIds?: string; userMode?: boolean }>(req, 4096)) || {};
+    const b =
+      (await readJSON<{ token?: string; adminChatIds?: string; userMode?: boolean; channel?: string; supportUrl?: string; trial?: Partial<Settings['trial']> }>(req, 4096)) || {};
     if (typeof b.token === 'string' && b.token && !b.token.includes('…')) {
       if (!/^\d{5,}:[\w-]{30,}$/.test(b.token.trim())) return err('bad_token');
       s.bot.token = b.token.trim();
     }
     if (typeof b.adminChatIds === 'string') s.bot.adminChatIds = b.adminChatIds.split(/[\s,]+/).filter((x) => /^-?\d{3,20}$/.test(x)).slice(0, 10);
     if (typeof b.userMode === 'boolean') s.bot.userMode = b.userMode;
+    if (typeof b.channel === 'string') {
+      const ch = b.channel.trim();
+      if (ch && !/^(@[A-Za-z0-9_]{4,64}|-100\d{5,20}|https:\/\/t\.me\/[A-Za-z0-9_]{4,64})$/.test(ch)) return err('bad_channel');
+      s.bot.channel = ch;
+    }
+    if (typeof b.supportUrl === 'string') {
+      const su = b.supportUrl.trim();
+      if (su && !supportLink(su)) return err('bad_support_url');
+      s.bot.supportUrl = su.slice(0, 200);
+    }
+    if (b.trial && typeof b.trial === 'object') s.trial = applyTrial(s.trial, b.trial);
     await store.saveSettings(s);
     return json({ ok: true, settings: publicSettings(s) });
   }
+  if (sub === 'bot/trial' && method === 'GET') return json({ ok: true, trial: s.trial, stats: await trialStats(store) });
   if (sub === 'bot/webhook' && method === 'POST') {
     const token = ctx.env.BOT_TOKEN || s.bot.token;
     if (!token) return err('no_token');
@@ -351,7 +366,7 @@ export async function handleApi(ctx: ApiCtx, sub: string): Promise<Response> {
     try {
       const me = await tg.getMe();
       await tg.setWebhook(`${pub}/bot/${s.bot.secret}`, s.bot.headerSecret);
-      await tg.setMyCommands(ADMIN_COMMANDS).catch(() => {});
+      await registerCommands(tg, s).catch(() => {});
       s.bot.webhookSetAt = Date.now();
       await store.saveSettings(s);
       return json({ ok: true, username: me.username, webhook: `${pub}/bot/${s.bot.secret.slice(0, 4)}…` });
@@ -377,11 +392,30 @@ export async function handleApi(ctx: ApiCtx, sub: string): Promise<Response> {
   return err('not_found', 404);
 }
 
+export function applyTrial(cur: Settings['trial'], b: Partial<Settings['trial']>): Settings['trial'] {
+  const out = { ...cur };
+  const num = (v: unknown, min: number, max: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined;
+  };
+  if (typeof b.enabled === 'boolean') out.enabled = b.enabled;
+  const q = num(b.quotaGB, 0.05, 1000);
+  if (q !== undefined) out.quotaGB = Math.round(q * 100) / 100;
+  const hrs = num(b.hours, 1, 168);
+  if (hrs !== undefined) out.hours = Math.round(hrs);
+  const dl = num(b.deviceLimit, 0, 10);
+  if (dl !== undefined) out.deviceLimit = Math.round(dl);
+  const cap = num(b.dailyCap, 0, 100_000);
+  if (cap !== undefined) out.dailyCap = Math.round(cap);
+  return out;
+}
+
 function applySettings(s: Settings, b: Partial<Settings>): Settings {
   const out = structuredClone(s);
   const strList = (v: unknown, re: RegExp, max: number) =>
     Array.isArray(v) ? v.map((x) => String(x).trim()).filter((x) => re.test(x)).slice(0, max) : undefined;
   if (b.lang === 'fa' || b.lang === 'en') out.lang = b.lang;
+  // Relays: host, host:port, [v6]:port, or txt:<name> (relay list kept in a DNS TXT record).
   const pips = strList(b.proxyIPs, /^[\w.\-\[\]:]{3,100}$/, 20);
   if (pips) out.proxyIPs = pips;
   const ips = strList(b.cleanIPs, /^[\w.\-:]{3,100}$/, 50);
@@ -390,7 +424,7 @@ function applySettings(s: Settings, b: Partial<Settings>): Settings {
   if (typeof b.dohURL === 'string' && /^https:\/\/[\w.\-:/]+$/.test(b.dohURL)) out.dohURL = b.dohURL;
   if (b.fragment) {
     const p = b.fragment.preset;
-    if (p && ['off', 'light', 'balanced', 'strong', 'custom'].includes(p)) out.fragment.preset = p;
+    if (p && (p === 'off' || p === 'custom' || isNamedFragment(p))) out.fragment.preset = p;
     const c = b.fragment.custom;
     if (c) {
       const rng = /^\d{1,4}(-\d{1,4})?$/;
@@ -416,6 +450,11 @@ function applySettings(s: Settings, b: Partial<Settings>): Settings {
     if (b.warp.endpoint && /^[\w.\-\[\]:]+:\d{1,5}$/.test(b.warp.endpoint)) out.warp.endpoint = b.warp.endpoint;
   }
   if (b.chain) out.chain.enabled = !!b.chain.enabled;
+  if (typeof b.portMatrix === 'boolean') out.portMatrix = b.portMatrix;
+  if (b.routing && typeof b.routing === 'object') {
+    if (typeof b.routing.iranDirect === 'boolean') out.routing.iranDirect = b.routing.iranDirect;
+    if (typeof b.routing.blockAds === 'boolean') out.routing.blockAds = b.routing.blockAds;
+  }
   if (b.maxProfiles !== undefined) out.maxProfiles = Math.min(40, Math.max(3, Number(b.maxProfiles) || 12));
   if (b.subUpdateHours !== undefined) out.subUpdateHours = Math.min(48, Math.max(1, Number(b.subUpdateHours) || 6));
   return out;

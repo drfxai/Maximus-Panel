@@ -21,7 +21,7 @@ import {
   type ProxyRequest,
 } from './protocol.ts';
 import { concat, b64decode } from '../util/bytes.ts';
-import { dohQuery, isIPv4, nat64Address, resolveAll } from './dns.ts';
+import { dohQuery, expandProxyIPs, isIPv4, nat64Address, resolveAll } from './dns.ts';
 import { isForbiddenHost, isForbiddenIPv4 } from './guard.ts';
 import type { User } from '../types.ts';
 import type { Denial } from './accounting.ts';
@@ -149,6 +149,8 @@ export interface Candidate {
   label: string;
   /** Connect timeout override; NAT64 gateways that drop a SYN are better retried fast. */
   timeoutMs?: number;
+  /** Consecutive candidates with the same group are dialled at once: first open wins. */
+  group?: string;
   resolve(): Promise<{ hostname: string; port: number } | null>;
 }
 
@@ -195,9 +197,12 @@ function buildCandidatesRaw(req: ProxyRequest, opts: Pick<TunnelOptions, 'proxyI
     const j = Math.floor(Math.random() * (i + 1));
     [relays[i], relays[j]] = [relays[j], relays[i]];
   }
+  // Relays race each other (first TCP open wins, the rest are closed), except for sticky-exit
+  // hosts, which must keep the first relay as their one fixed exit.
+  const raceRelays = !needsStickyExit(req.address) && relays.length > 1;
   for (const r of relays.slice(0, 3)) {
     const hp = parseHostPort(r, req.port);
-    if (hp) list.push({ label: `relay ${r}`, resolve: async () => hp });
+    if (hp) list.push({ label: `relay ${r}`, group: raceRelays ? 'relay' : undefined, resolve: async () => hp });
   }
   if (opts.nat64.enabled && req.addressType !== 'ipv6') {
     // Public NAT64 gateways drop the odd SYN, so there are two attempts, on different A
@@ -209,6 +214,9 @@ function buildCandidatesRaw(req: ProxyRequest, opts: Pick<TunnelOptions, 'proxyI
     for (const attempt of [0, 1]) {
       list.push({
         label: attempt ? 'nat64 retry' : 'nat64',
+        // Both attempts are dialled together (different A records when there are several),
+        // so a dropped SYN no longer costs a 2.5 s timeout.
+        group: 'nat64',
         timeoutMs: attempt ? undefined : 2_500,
         resolve: async () => {
           const all = await v4s();
@@ -220,6 +228,61 @@ function buildCandidatesRaw(req: ProxyRequest, opts: Pick<TunnelOptions, 'proxyI
     }
   }
   return list;
+}
+
+/** Splits candidates into stages: a run of the same group is one stage, others are alone. */
+export function stagesOf(list: Candidate[]): Candidate[][] {
+  const out: Candidate[][] = [];
+  for (const c of list) {
+    const last = out[out.length - 1];
+    if (c.group && last && last[0].group === c.group) last.push(c);
+    else out.push([c]);
+  }
+  return out;
+}
+
+export interface DialWin {
+  sock: SocketLike;
+  cand: Candidate;
+  target: { hostname: string; port: number };
+}
+
+/**
+ * Dials every candidate of a stage at once and keeps the first socket that opens; every
+ * other socket is closed (also ones that open later). Null when none opens in time.
+ */
+export async function raceDial(stage: Candidate[], opts: Pick<TunnelOptions, 'dial' | 'connectTimeoutMs'>, log: (m: string) => void = () => {}): Promise<DialWin | null> {
+  let winner: DialWin | null = null;
+  const all: SocketLike[] = [];
+  const attempt = async (c: Candidate): Promise<DialWin> => {
+    const target = await c.resolve().catch(() => null);
+    if (!target) throw new Error('no target');
+    if (winner) throw new Error('lost');
+    const s = opts.dial(target);
+    all.push(s);
+    try {
+      await withTimeout(Promise.resolve(s.opened), c.timeoutMs ?? opts.connectTimeoutMs ?? 6_000, 'connect');
+    } catch (e) {
+      log(`${c.label} connect failed: ${(e as Error).message}`);
+      safeCloseSocket(s);
+      throw e;
+    }
+    if (winner) {
+      safeCloseSocket(s);
+      throw new Error('lost');
+    }
+    winner = { sock: s, cand: c, target };
+    return winner;
+  };
+  if (stage.length === 1) return attempt(stage[0]).catch(() => null);
+  try {
+    const w = await Promise.any(stage.map(attempt));
+    for (const s of all) if (s !== w.sock) safeCloseSocket(s);
+    log(`race: ${w.cand.label} won of ${stage.length}`);
+    return w;
+  } catch {
+    return null;
+  }
 }
 
 /** Reads the first chunk(s) until a full VLESS/Trojan header is available. */
@@ -379,26 +442,13 @@ async function tcpMode(
     }
   })();
 
-  const candidates = buildCandidates(req, opts);
-  for (let i = 0; i < candidates.length; i++) {
+  const relays = await expandProxyIPs(opts.proxyIPs, opts.dohURL, opts.fetcher).catch(() => opts.proxyIPs.filter((x) => !/^txt:/i.test(x)));
+  const stages = stagesOf(buildCandidates(req, { ...opts, proxyIPs: relays }));
+  for (let i = 0; i < stages.length; i++) {
     if (clientEnded || ws.readyState !== WS_OPEN) break;
-    const c = candidates[i];
-    let target: { hostname: string; port: number } | null = null;
-    try {
-      target = await c.resolve();
-    } catch {
-      target = null;
-    }
-    if (!target) continue;
-    let s: SocketLike | null = null;
-    try {
-      s = opts.dial(target);
-      await withTimeout(Promise.resolve(s.opened), c.timeoutMs ?? opts.connectTimeoutMs ?? 6_000, 'connect');
-    } catch (e) {
-      log(`${c.label} connect failed: ${(e as Error).message}`);
-      safeCloseSocket(s);
-      continue;
-    }
+    const win = await raceDial(stages[i], opts, log);
+    if (!win) continue;
+    const { sock: s, cand: c, target } = win;
     log(`${c.label} connected ${target.hostname}:${target.port}`);
     sock = s;
     const w = s.writable.getWriter();
@@ -430,7 +480,7 @@ async function tcpMode(
     });
 
     log(`${c.label} ${req.address}:${req.port} -> ${outcome}`);
-    if (outcome === 'nodata' && canRetry && !clientEnded && i < candidates.length - 1) {
+    if (outcome === 'nodata' && canRetry && !clientEnded && i < stages.length - 1) {
       log(`${c.label} returned no data, trying next route`);
       writer = null;
       try {

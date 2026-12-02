@@ -8,7 +8,9 @@ import { account, checkAccess, flush } from './core/accounting.ts';
 import { handleSub } from './sub/handler.ts';
 import { handleApi } from './panel/api.ts';
 import { installScript, validLinks } from './panel/servers.ts';
-import { handleUpdate, verifyWebhook } from './bot/bot.ts';
+import { drainBroadcast, handleUpdate, verifyWebhook } from './bot/bot.ts';
+import { cleanupTrials } from './bot/trial.ts';
+import { Telegram } from './bot/telegram.ts';
 import { asset, clientIP, html, json, text, SECURITY_HEADERS } from './util/http.ts';
 import { safeEqual } from './util/bytes.ts';
 import { panelHtml, APP_JS, APP_CSS, FAVICON, DECOY_HTML, fontBytes, imageAsset } from './ui/pages.ts';
@@ -53,7 +55,26 @@ async function tunnel(req: Request, env: Env, ctx: ExecutionContext): Promise<Re
   return new Response(null, { status: 101, webSocket: client, headers });
 }
 
+/** Cron (wrangler.toml [triggers]): removes expired trial accounts, sends queued broadcasts. */
+export async function scheduled(env: Env): Promise<{ removed: number; broadcastLeft: number | null }> {
+  if (!env.KV) return { removed: 0, broadcastLeft: null };
+  const store = storeFor(env);
+  const removed = await cleanupTrials(store);
+  const settings = await store.settings();
+  const token = env.BOT_TOKEN || settings.bot.token;
+  let left: number | null = null;
+  if (token) {
+    const q = await drainBroadcast(store, new Telegram(token)).catch(() => null);
+    left = q ? q.ids.length : null;
+  }
+  return { removed, broadcastLeft: left };
+}
+
 export default {
+  async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(scheduled(env).then(() => undefined, (e) => console.error('maximus cron', (e as Error).message)));
+  },
+
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     try {
       const url = new URL(req.url);
