@@ -47,7 +47,7 @@ Clean-room code by **DrFXAi** · [YouTube](https://www.youtube.com/@DrFXAi) · [
 
 1. **Create a KV namespace:** Dashboard → *Storage & Databases* → *KV* → *Create* → name it `maximus`.
 2. **Create the Worker:** *Workers & Pages* → *Create* → *Start with Hello World* → *Deploy* →
-   *Edit code* → delete everything → paste the contents of **`dist/worker.js`** → *Deploy*.
+   *Edit code* → delete everything → paste the contents of **`dist/worker.js`** ([download the latest `worker.js`](https://github.com/drfxai/Maximus-Panel/releases/latest/download/worker.js)) → *Deploy*.
    Then *Settings* → *Bindings* → *Add* → *KV namespace* → variable name **`KV`** → select `maximus` → *Deploy*.
 
    > ⚠️ **Set a `SETUP_KEY` before you open the panel.** Until the first-run form is completed, *anyone*
@@ -206,3 +206,7 @@ Architecture: `src/core` (protocol parsers, tunnel, DNS/NAT64, accounting), `src
 © 2026 DrFXAi. All rights reserved. Free edition: personal, non-commercial use. See [LICENSE](LICENSE).
 
 *What we do in life echoes in eternity.*
+
+## Security & support
+
+Report vulnerabilities privately (see [SECURITY.md](SECURITY.md)); bugs and ideas go to [Issues](https://github.com/drfxai/Maximus-Panel/issues). See [CHANGELOG.md](CHANGELOG.md) for release notes and [LICENSE](LICENSE) for the terms of use.

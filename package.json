@@ -1,6 +1,6 @@
 {
   "name": "maximus-panel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Maximus Panel — Cloudflare Worker panel, proxy core and Telegram bot (Exclusive Edition)",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -24,5 +24,8 @@
     "yaml": "^2.9.1"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "ws": "^8.23.1"
+  }
 }

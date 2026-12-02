@@ -61,7 +61,7 @@
 ۱. **ساخت KV:** داشبورد ← *Storage & Databases* ← *KV* ← *Create* ← نام `maximus`.
 
 ۲. **ساخت ورکر:** *Workers & Pages* ← *Create* ← *Start with Hello World* ← *Deploy* ← *Edit code* ← همه را پاک کنید و
-محتوای فایل **`dist/worker.js`** را جای‌گذاری کنید ← *Deploy*. سپس *Settings* ← *Bindings* ← *Add* ← *KV namespace* ←
+محتوای فایل **`dist/worker.js`** ([دانلود آخرین `worker.js`](https://github.com/drfxai/Maximus-Panel/releases/latest/download/worker.js)) را جای‌گذاری کنید ← *Deploy*. سپس *Settings* ← *Bindings* ← *Add* ← *KV namespace* ←
 نام متغیر دقیقاً **`KV`** ← انتخاب `maximus` ← *Deploy*.
 
 > ⚠️ **قبل از باز کردن پنل حتماً `SETUP_KEY` بگذارید.** تا وقتی فرم راه‌اندازی اول کامل نشده، *هر کسی* که آدرس
@@ -149,3 +149,7 @@ Pull Request تایپ‌چک و تست‌ها را اجرا می‌کند.
 *آنچه در زندگی انجام می‌دهیم، در ابدیت طنین می‌اندازد.*
 
 </div>
+
+## امنیت و پشتیبانی
+
+مشکلات امنیتی را به‌صورت خصوصی گزارش کنید ([SECURITY.md](SECURITY.md)). باگ‌ها و پیشنهادها در [Issues](https://github.com/drfxai/Maximus-Panel/issues). تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) و شرایط استفاده در [LICENSE](LICENSE) است.
