@@ -1,0 +1,36 @@
+# Attaches dist/worker.js and SHA256SUMS to a release.
+name: Release assets
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (e.g. V1.0.1)
+        required: true
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build and check dist matches the tag
+        run: npm run build && git diff --exit-code -- dist/worker.js
+      - name: Upload
+        run: |
+          mkdir out && cp dist/worker.js out/ && (cd out && sha256sum worker.js > SHA256SUMS)
+          gh release upload "$TAG" out/worker.js out/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
