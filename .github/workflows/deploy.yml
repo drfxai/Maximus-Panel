@@ -21,7 +21,7 @@ jobs:
           if [ -z "$T" ]; then echo "::notice::CLOUDFLARE_API_TOKEN is not set; skipping deploy."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.cfg.outputs.ok == 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         if: steps.cfg.outputs.ok == 'true'
         with:
           node-version: 22
