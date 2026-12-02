@@ -3,7 +3,7 @@
 import type { CdnProfile, Hy2Info, Profile, RealityInfo } from './profiles.ts';
 import { EARLY_DATA } from './links.ts';
 import { toYaml, type YamlValue } from '../util/yaml.ts';
-import type { WarpAccount } from '../types.ts';
+import type { RoutingSettings, WarpAccount } from '../types.ts';
 import { AUTO_TAG, SELECT_TAG } from './singbox.ts';
 
 type Obj = { [k: string]: YamlValue };
@@ -72,7 +72,7 @@ function wgProxy(a: WarpAccount, endpoint: string, name: string, dialer?: string
   return o;
 }
 
-export function clashConfig(profiles: Profile[]): string {
+export function clashConfig(profiles: Profile[], rs?: RoutingSettings): string {
   const proxies: Obj[] = [];
   const names: string[] = [];
   for (const p of profiles) {
@@ -126,8 +126,20 @@ export function clashConfig(profiles: Profile[]): string {
       'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
       // QUIC cannot cross the Worker; reject it so YouTube & co. fall back to TCP at once.
       'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT',
+      ...(rs?.blockAds ? ['GEOSITE,category-ads-all,REJECT'] : []),
+      ...(rs?.iranDirect ? ['DOMAIN-SUFFIX,ir,DIRECT', 'GEOIP,IR,DIRECT,no-resolve'] : []),
       `MATCH,${SELECT_TAG}`,
     ],
   };
+  if (rs?.blockAds || rs?.iranDirect) {
+    // GEOIP/GEOSITE need the geo databases; point mihomo at a CDN mirror that is usually
+    // reachable from Iran instead of GitHub releases.
+    doc['geodata-mode'] = true;
+    doc['geox-url'] = {
+      geoip: 'https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat',
+      geosite: 'https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat',
+      mmdb: 'https://testingcf.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/country.mmdb',
+    };
+  }
   return toYaml(doc);
 }

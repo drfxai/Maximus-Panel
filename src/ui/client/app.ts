@@ -537,46 +537,72 @@ const VIEWS: Record<string, () => Promise<Node | Node[]>> = {
   },
 
   async bot() {
-    const d = await api('GET', 'settings');
+    const [d, tr] = await Promise.all([api('GET', 'settings'), api('GET', 'bot/trial').catch(() => null)]);
     const b = d.settings.bot;
-    const f = { token: '', adminChatIds: (b.adminChatIds || []).join(', '), userMode: !!b.userMode };
-    return h(
-      'form',
-      {
-        class: 'card glass',
-        onsubmit: async (e: Event) => {
-          e.preventDefault();
-          try {
-            await api('PUT', 'bot', f);
-            toast(t('saved'));
-          } catch (ex) {
-            toast(errText(ex));
-          }
-        },
-      },
-      h('h2', {}, t('bot')),
-      h('p', { class: 'small muted' }, t('botLead')),
-      h('div', { class: 'field' }, h('label', {}, t('botToken')), h('input', { type: 'password', class: 'ltr', placeholder: b.hasToken ? b.token : '123456:ABC…', oninput: (e: Event) => (f.token = (e.target as HTMLInputElement).value) })),
-      h('div', { class: 'field' }, h('label', {}, t('adminIds')), h('input', { type: 'text', class: 'ltr', value: f.adminChatIds, oninput: (e: Event) => (f.adminChatIds = (e.target as HTMLInputElement).value) })),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.userMode, onchange: (e: Event) => (f.userMode = (e.target as HTMLInputElement).checked) }), t('userMode')),
+    const tset = d.settings.trial || { enabled: false, quotaGB: 1, hours: 24, deviceLimit: 1, dailyCap: 0 };
+    const f: Any = {
+      token: '',
+      adminChatIds: (b.adminChatIds || []).join(', '),
+      userMode: !!b.userMode,
+      channel: b.channel || '',
+      supportUrl: b.supportUrl || '',
+      trial: { ...tset },
+    };
+    const num = (label: Key, key: string, min: number, max: number, step = 1) =>
+      h('div', { class: 'field' }, h('label', {}, t(label)), h('input', { type: 'number', min, max, step, class: 'ltr', value: f.trial[key], oninput: (e: Event) => (f.trial[key] = +(e.target as HTMLInputElement).value) }));
+    const submit = async (e: Event) => {
+      e.preventDefault();
+      try {
+        await api('PUT', 'bot', f);
+        toast(t('saved'));
+      } catch (ex) {
+        toast(errText(ex));
+      }
+    };
+    return [
       h(
-        'div',
-        { class: 'row' },
-        h('button', { class: 'btn', type: 'submit' }, t('save')),
-        h('button', {
-          class: 'btn ghost',
-          type: 'button',
-          onclick: async () => {
-            try {
-              const r = await api('POST', 'bot/webhook', {});
-              toast(`${t('webhookOk')} · @${r.username}`);
-            } catch (ex) {
-              toast(errText(ex));
-            }
-          },
-        }, t('setWebhook')),
+        'form',
+        { class: 'card glass', onsubmit: submit },
+        h('h2', {}, t('bot')),
+        h('p', { class: 'small muted' }, t('botLead')),
+        h('div', { class: 'field' }, h('label', {}, t('botToken')), h('input', { type: 'password', class: 'ltr', placeholder: b.hasToken ? b.token : '123456:ABC…', oninput: (e: Event) => (f.token = (e.target as HTMLInputElement).value) })),
+        h('div', { class: 'field' }, h('label', {}, t('adminIds')), h('input', { type: 'text', class: 'ltr', value: f.adminChatIds, oninput: (e: Event) => (f.adminChatIds = (e.target as HTMLInputElement).value) })),
+        h('div', { class: 'field' }, h('label', {}, t('supportUrl')), h('input', { type: 'text', class: 'ltr', value: f.supportUrl, placeholder: '@support', oninput: (e: Event) => (f.supportUrl = (e.target as HTMLInputElement).value) })),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: f.userMode, onchange: (e: Event) => (f.userMode = (e.target as HTMLInputElement).checked) }), t('userMode')),
+        h(
+          'div',
+          { class: 'row' },
+          h('button', { class: 'btn', type: 'submit' }, t('save')),
+          h('button', {
+            class: 'btn ghost',
+            type: 'button',
+            onclick: async () => {
+              try {
+                const r = await api('POST', 'bot/webhook', {});
+                toast(`${t('webhookOk')} · @${r.username}`);
+              } catch (ex) {
+                toast(errText(ex));
+              }
+            },
+          }, t('setWebhook')),
+        ),
       ),
-    );
+      h(
+        'form',
+        { class: 'card glass', onsubmit: submit },
+        h('h2', {}, `🎁 ${t('sTrial')}`),
+        h('p', { class: 'small muted' }, t('trialLead')),
+        tr ? h('p', { class: 'small' }, `${t('trialToday')}: ${tr.stats.today} · ${t('trialActive')}: ${tr.stats.active}`) : null,
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!f.trial.enabled, onchange: (e: Event) => (f.trial.enabled = (e.target as HTMLInputElement).checked) }), t('trialEnabled')),
+        h('div', { class: 'grid cols-2' },
+          num('trialQuota', 'quotaGB', 0.05, 1000, 0.05),
+          num('trialHours', 'hours', 1, 168),
+          num('trialDevices', 'deviceLimit', 0, 10),
+          num('trialCap', 'dailyCap', 0, 100000)),
+        h('div', { class: 'field' }, h('label', {}, t('channel')), h('input', { type: 'text', class: 'ltr', value: f.channel, placeholder: '@mychannel', oninput: (e: Event) => (f.channel = (e.target as HTMLInputElement).value) })),
+        h('button', { class: 'btn', type: 'submit' }, t('save')),
+      ),
+    ];
   },
 
   async settings() {
@@ -596,6 +622,8 @@ const VIEWS: Record<string, () => Promise<Node | Node[]>> = {
       chain: { ...s.chain },
       maxProfiles: s.maxProfiles,
       tlsPorts: s.tlsPorts,
+      portMatrix: !!s.portMatrix,
+      routing: { iranDirect: s.routing?.iranDirect !== false, blockAds: s.routing?.blockAds !== false },
     };
     const tog = (label: Key, get: () => boolean, set: (v: boolean) => void) =>
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: get(), onchange: (e: Event) => set((e.target as HTMLInputElement).checked) }), t(label));
@@ -614,14 +642,15 @@ const VIEWS: Record<string, () => Promise<Node | Node[]>> = {
         { class: 'card glass' },
         h('h2', {}, t('sAnti')),
         h('div', { class: 'field' }, h('label', {}, t('fragment')),
-          h('div', { class: 'tabs' }, (['off', 'light', 'balanced', 'strong', 'custom'] as const).map((p) => {
+          h('div', { class: 'tabs', style: 'flex-wrap:wrap' }, (['off', 'light', 'balanced', 'strong', 'mci', 'irancell', 'tci', 'rightel', 'gaming', 'custom'] as const).map((p) => {
             const b = h('button', { type: 'button', 'aria-selected': String(draft.fragment.preset === p) }, t(p));
             b.onclick = () => {
               draft.fragment.preset = p;
               b.parentElement!.querySelectorAll('button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
             };
             return b;
-          }))),
+          })),
+          h('p', { class: 'small muted' }, t('fragOpHint'))),
         h('div', { class: 'grid cols-3' },
           (['packets', 'length', 'interval'] as const).map((k) => h('div', { class: 'field' }, h('label', {}, `${t('custom')} · ${k}`), h('input', { type: 'text', class: 'ltr', value: draft.fragment.custom[k], oninput: (e: Event) => (draft.fragment.custom[k] = (e.target as HTMLInputElement).value) })))),
         h('div', { class: 'field' }, h('label', {}, t('cleanIPs')), h('textarea', { oninput: (e: Event) => (draft.cleanIPs = parse((e.target as HTMLTextAreaElement).value)) }, lines(s.cleanIPs))),
@@ -631,6 +660,11 @@ const VIEWS: Record<string, () => Promise<Node | Node[]>> = {
         tog('ech', () => draft.ech.enabled, (v) => (draft.ech.enabled = v)),
         tog('chain', () => draft.chain.enabled, (v) => (draft.chain.enabled = v)),
         tog('nonTls', () => draft.enableNonTLS, (v) => (draft.enableNonTLS = v)),
+        tog('portMatrix', () => draft.portMatrix, (v) => (draft.portMatrix = v)),
+        h('h3', { style: 'margin-top:14px' }, t('sRouting')),
+        h('p', { class: 'small muted' }, t('routingHint')),
+        tog('iranDirect', () => draft.routing.iranDirect, (v) => (draft.routing.iranDirect = v)),
+        tog('blockAds', () => draft.routing.blockAds, (v) => (draft.routing.blockAds = v)),
         h('h3', { style: 'margin-top:14px' }, t('warp')),
         h('p', { class: 'small muted' }, s.warp.accounts.length ? s.warp.accounts.map((a: Any) => a.v4).join(' · ') : '—'),
         tog('warp', () => draft.warp.enabled, (v) => (draft.warp.enabled = v)),

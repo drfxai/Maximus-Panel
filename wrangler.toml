@@ -13,6 +13,11 @@ workers_dev = true
 binding = "KV"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
+# Hourly housekeeping: removes expired Telegram trial accounts (one KV write only when
+# something expired) and sends the next batch of a queued bot broadcast.
+[triggers]
+crons = ["17 * * * *"]
+
 [build]
 command = "node scripts/build.mjs"
 

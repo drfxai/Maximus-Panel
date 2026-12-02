@@ -10,13 +10,24 @@ export interface TgUser {
   id: number;
   username?: string;
   first_name?: string;
+  language_code?: string;
+  is_bot?: boolean;
 }
 export interface TgMessage {
   message_id: number;
   chat: { id: number; type: string };
   from?: TgUser;
   text?: string;
+  photo?: unknown[];
 }
+export interface InlineButton {
+  text: string;
+  callback_data?: string;
+  url?: string;
+  copy_text?: { text: string };
+}
+export type InlineKeyboard = InlineButton[][];
+export type CommandScope = { type: 'default' } | { type: 'all_private_chats' } | { type: 'chat'; chat_id: number | string };
 
 export class Telegram {
   private token: string;
@@ -47,13 +58,14 @@ export class Telegram {
     return this.call('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
   }
 
-  async sendFile(method: 'sendPhoto' | 'sendDocument', chatId: number | string, field: 'photo' | 'document', data: Uint8Array, filename: string, type: string, caption = '') {
+  async sendFile(method: 'sendPhoto' | 'sendDocument', chatId: number | string, field: 'photo' | 'document', data: Uint8Array, filename: string, type: string, caption = '', keyboard?: InlineKeyboard) {
     const fd = new FormData();
     fd.set('chat_id', String(chatId));
     if (caption) {
       fd.set('caption', caption);
       fd.set('parse_mode', 'HTML');
     }
+    if (keyboard) fd.set('reply_markup', JSON.stringify({ inline_keyboard: keyboard }));
     fd.set(field, new Blob([data], { type }), filename);
     const res = await this.fetcher(this.url(method), { method: 'POST', body: fd });
     const j = (await res.json().catch(() => ({ ok: false }))) as { ok: boolean; description?: string };
@@ -68,11 +80,40 @@ export class Telegram {
     return this.call<{ username: string; id: number }>('getMe', {});
   }
 
-  setMyCommands(commands: { command: string; description: string }[]) {
-    return this.call('setMyCommands', { commands });
+  setMyCommands(commands: { command: string; description: string }[], scope?: CommandScope, languageCode?: string) {
+    const body: Record<string, unknown> = { commands };
+    if (scope) body.scope = scope;
+    if (languageCode) body.language_code = languageCode;
+    return this.call('setMyCommands', body);
+  }
+
+  editMessageText(chatId: number | string, messageId: number, text: string, extra: Record<string, unknown> = {}) {
+    return this.call('editMessageText', { chat_id: chatId, message_id: messageId, text, parse_mode: 'HTML', disable_web_page_preview: true, ...extra });
+  }
+
+  answerCallbackQuery(id: string, text?: string, showAlert = false) {
+    const body: Record<string, unknown> = { callback_query_id: id };
+    if (text) {
+      body.text = text.slice(0, 200);
+      body.show_alert = showAlert;
+    }
+    return this.call('answerCallbackQuery', body);
+  }
+
+  getChatMember(chatId: number | string, userId: number) {
+    return this.call<{ status: string; is_member?: boolean }>('getChatMember', { chat_id: chatId, user_id: userId });
+  }
+
+  deleteMessage(chatId: number | string, messageId: number) {
+    return this.call('deleteMessage', { chat_id: chatId, message_id: messageId });
   }
 }
 
 export function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Wraps rows of buttons as reply_markup. */
+export function kb(rows: InlineKeyboard): { reply_markup: { inline_keyboard: InlineKeyboard } } {
+  return { reply_markup: { inline_keyboard: rows.filter((r) => r.length) } };
 }

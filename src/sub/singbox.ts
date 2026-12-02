@@ -3,7 +3,7 @@
 // Copyright (c) 2026 DrFXAi. All rights reserved.
 import type { CdnProfile, Hy2Info, Profile, RealityInfo } from './profiles.ts';
 import { EARLY_DATA } from './links.ts';
-import type { WarpAccount } from '../types.ts';
+import type { RoutingSettings, WarpAccount } from '../types.ts';
 
 type Obj = Record<string, unknown>;
 export const SELECT_TAG = '🚀 Maximus';
@@ -70,7 +70,12 @@ function wgEndpoint(a: WarpAccount, endpoint: string, tag: string, detour?: stri
   return o;
 }
 
-export function singboxConfig(profiles: Profile[], opts: { legacy?: boolean } = {}): Obj {
+const RULE_SET_BASE = {
+  'geoip-ir': 'https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ir.srs',
+  'geosite-category-ads-all': 'https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ads-all.srs',
+};
+
+export function singboxConfig(profiles: Profile[], opts: { legacy?: boolean; routing?: RoutingSettings } = {}): Obj {
   const legacy = !!opts.legacy;
   const outbounds: Obj[] = [];
   const endpoints: Obj[] = [];
@@ -113,7 +118,7 @@ export function singboxConfig(profiles: Profile[], opts: { legacy?: boolean } = 
           { tag: 'remote', address: 'https://8.8.8.8/dns-query', detour: SELECT_TAG },
           { tag: 'local', address: 'local', detour: 'direct' },
         ],
-        rules: [{ outbound: 'any', server: 'local' }],
+        rules: [{ outbound: 'any', server: 'local' }, ...(opts.routing?.iranDirect ? [{ domain_suffix: ['ir'], server: 'local' }] : [])],
         final: 'remote',
         strategy: 'prefer_ipv4',
       }
@@ -122,6 +127,7 @@ export function singboxConfig(profiles: Profile[], opts: { legacy?: boolean } = 
           { type: 'https', tag: 'remote', server: '8.8.8.8', detour: SELECT_TAG },
           { type: 'local', tag: 'local' },
         ],
+        ...(opts.routing?.iranDirect ? { rules: [{ domain_suffix: ['ir'], server: 'local' }] } : {}),
         final: 'remote',
         strategy: 'prefer_ipv4',
       };
@@ -136,6 +142,20 @@ export function singboxConfig(profiles: Profile[], opts: { legacy?: boolean } = 
     final: SELECT_TAG,
     auto_detect_interface: true,
   };
+  // Iran pack: ads rejected, .ir and Iranian IPs direct. Rule sets download through the proxy
+  // (GitHub raw is often unreachable from inside Iran) and are cached by the client.
+  const rules = route.rules as Obj[];
+  const sets: Obj[] = [];
+  const addSet = (tag: keyof typeof RULE_SET_BASE) => {
+    sets.push({ type: 'remote', tag, format: 'binary', url: RULE_SET_BASE[tag], download_detour: SELECT_TAG, update_interval: '7d' });
+    return tag;
+  };
+  if (opts.routing?.blockAds) rules.push({ rule_set: [addSet('geosite-category-ads-all')], action: 'reject' });
+  if (opts.routing?.iranDirect) {
+    rules.push({ domain_suffix: ['ir'], outbound: 'direct' });
+    rules.push({ rule_set: [addSet('geoip-ir')], outbound: 'direct' });
+  }
+  if (sets.length) route.rule_set = sets;
   if (!legacy) route.default_domain_resolver = 'local';
   const cfg: Obj = {
     log: { level: 'warn', timestamp: true },
