@@ -5,7 +5,7 @@ Versions are numbered V1.0.0, V1.0.1, V1.0.2 … (tags use the same form).
 ## V1.0.1 — 2026-12-02
 
 ### Repository
-- SECURITY.md with private vulnerability reporting, issue/PR templates, Dependabot (npm + Actions), `ws` pinned to a patched version via `overrides` (npm audit clean), CI on every push/PR, deploy workflow skips cleanly when Cloudflare secrets are not set, README links to the latest `worker.js`.
+- SECURITY.md with private vulnerability reporting, issue/PR templates, `ws` pinned to a patched version via `overrides` (npm audit clean), CI on every push/PR, deploy workflow skips cleanly when Cloudflare secrets are not set, README links to the latest `worker.js`.
 
 ### Added
 - **Telegram bot v2:** inline-keyboard menus that edit one message in place (`editMessageText`,
